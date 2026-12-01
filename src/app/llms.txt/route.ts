@@ -1,5 +1,6 @@
 import { chainData } from "@/data/chain";
 import { clients } from "@/data/clients";
+import { contributions } from "@/data/opensource";
 import { projects } from "@/data/projects";
 import { about, profile } from "@/data/profile";
 import { span } from "@/lib/chain-core";
@@ -29,6 +30,12 @@ export function GET() {
     "",
     "## Client work",
     ...clients.map((c) => `- ${c.name} (${c.stack.join(", ")}): ${c.text}`),
+    "",
+    "## Open source",
+    ...contributions.map(
+      (c) =>
+        `- ${c.name} (${c.org}, ${c.status === "merged" ? "merged" : "in review"}): ${c.text} ${c.pulls.map((pr) => pr.href).join(" ")}`,
+    ),
     "",
     "## Education",
     ...about.education.map((e) => `- ${e.degree}, ${e.school}, ${e.years}. ${e.note}`),
