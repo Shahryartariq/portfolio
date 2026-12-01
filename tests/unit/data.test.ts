@@ -5,6 +5,7 @@ vi.mock("next/cache", () => ({ unstable_cache: (fn: unknown) => fn }));
 import { filterItems, type PaletteItem } from "@/components/CommandPalette";
 import { chainData } from "@/data/chain";
 import { clients } from "@/data/clients";
+import { contributions } from "@/data/opensource";
 import { projects } from "@/data/projects";
 import { SECTIONS } from "@/components/Header";
 import { asText, looksLikeEmail, mailto, MESSAGE_MAX, type MessageBlock } from "@/lib/mine-message";
@@ -27,6 +28,18 @@ describe("content", () => {
     }
     const starts = chainData.map((d) => d.start);
     expect([...starts].sort()).toEqual(starts);
+  });
+
+  it("links every open-source contribution to its pull requests, merged first", () => {
+    expect(new Set(contributions.map((c) => c.slug)).size).toBe(contributions.length);
+    for (const c of contributions) {
+      expect(c.pulls.length).toBeGreaterThan(0);
+      for (const pr of c.pulls) {
+        expect(pr.href).toMatch(new RegExp(`^https://github\\.com/[a-z-]+/[a-z-]+/pull/${pr.number}$`));
+      }
+    }
+    const statuses = contributions.map((c) => c.status);
+    expect([...statuses].sort()).toEqual(statuses);
   });
 
   it("never links internal client tools", () => {

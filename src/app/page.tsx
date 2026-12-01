@@ -9,6 +9,7 @@ import { HashName } from "@/components/HashName";
 import { Heatmap } from "@/components/Heatmap";
 import { MineMessage } from "@/components/MineMessage";
 import { clients } from "@/data/clients";
+import { contributions } from "@/data/opensource";
 import { AREA_LABEL } from "@/data/disciplines";
 import { projects, type Project } from "@/data/projects";
 import { about, profile } from "@/data/profile";
@@ -102,6 +103,16 @@ export default async function Home() {
     ...clients
       .filter((c) => c.href)
       .map((c) => ({ id: `c-${c.slug}`, label: c.name, hint: "Client site", action: c.href!, keywords: "client work" })),
+    { id: "s-opensource", label: "Open source", hint: "Section", action: "#opensource", keywords: "contributions pull requests" },
+    ...contributions.flatMap((c) =>
+      c.pulls.map((pr) => ({
+        id: `o-${pr.number}`,
+        label: `${c.name} pull request #${pr.number}`,
+        hint: c.status === "merged" ? "Merged" : "In review",
+        action: pr.href,
+        keywords: "open source contribution",
+      })),
+    ),
     { id: "copy-email", label: "Copy email address", hint: profile.email, action: `copy:${profile.email}`, keywords: "contact mail" },
     { id: "github", label: "GitHub profile", hint: "github.com/Shahryartariq", action: profile.links.github },
     { id: "linkedin", label: "LinkedIn", hint: "Profile", action: profile.links.linkedin },
@@ -396,6 +407,41 @@ export default async function Home() {
                   ) : (
                     <span className="private">Internal tool, no public demo</span>
                   )}
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="section" id="opensource" aria-labelledby="opensource-title">
+          <div className="wrap">
+            <div className="section-head">
+              <h2 className="section-title" id="opensource-title">
+                Open source
+              </h2>
+              <p className="section-note">
+                Bug fixes I sent to open-source libraries, each with tests. One is merged and the others are with the
+                maintainers.
+              </p>
+            </div>
+            <div className="clients">
+              {contributions.map((c) => (
+                <article className="client" key={c.slug} aria-labelledby={`o-${c.slug}`}>
+                  <h3 className="client-name" id={`o-${c.slug}`}>
+                    {c.name}
+                  </h3>
+                  <p className="client-meta">
+                    {c.org}, {c.status === "merged" ? "merged" : "in review"}
+                  </p>
+                  <p>{c.text}</p>
+                  <p className="links">
+                    {c.pulls.map((pr) => (
+                      <a key={pr.number} href={pr.href} target="_blank" rel="noopener">
+                        Pull request #{pr.number}
+                        <span className="sr-only"> to {c.name} (opens in a new tab)</span>
+                      </a>
+                    ))}
+                  </p>
                 </article>
               ))}
             </div>
