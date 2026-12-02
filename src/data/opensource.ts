@@ -11,6 +11,14 @@ export type Contribution = {
 /** Pull requests to other people's projects. Merged work comes first. */
 export const contributions: Contribution[] = [
   {
+    slug: "tailwind-merge",
+    name: "tailwind-merge",
+    org: "dcastil",
+    status: "merged",
+    text: "A translate-none class stayed in the result when a translate-x, translate-y or translate-z class came after it, and because of the order of Tailwind's stylesheet it then won in the browser. Fixed in the default config with tests, and released in v3.7.3.",
+    pulls: [{ number: 777, href: "https://github.com/dcastil/tailwind-merge/pull/777" }],
+  },
+  {
     slug: "sanitize-html",
     name: "sanitize-html",
     org: "ApostropheCMS",

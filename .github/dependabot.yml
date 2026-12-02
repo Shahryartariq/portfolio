@@ -10,6 +10,11 @@ updates:
     groups:
       routine:
         update-types: [minor, patch]
+    ignore:
+      # typescript-eslint (used by eslint-config-next) supports TypeScript below 6.1.
+      # Remove this once it supports TypeScript 7.
+      - dependency-name: typescript
+        versions: [">=6.1"]
 
   - package-ecosystem: github-actions
     directory: /

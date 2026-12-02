@@ -1539,6 +1539,11 @@ div.slot-btn {
   gap: var(--gap);
 }
 
+/* Four cards read better as two rows of two than as three and one. */
+.clients-pairs {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .client {
   padding-top: 1.1rem;
   border-top: 3px solid var(--ink);
@@ -1575,7 +1580,8 @@ div.slot-btn {
 }
 
 @media (max-width: 860px) {
-  .clients {
+  .clients,
+  .clients-pairs {
     grid-template-columns: 1fr;
     gap: 2.25rem;
   }

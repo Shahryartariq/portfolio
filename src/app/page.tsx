@@ -420,11 +420,10 @@ export default async function Home() {
                 Open source
               </h2>
               <p className="section-note">
-                Bug fixes I sent to open-source libraries, each with tests. One is merged and the others are with the
-                maintainers.
+                Bug fixes I sent to open-source libraries, each with tests. Merged ones come first.
               </p>
             </div>
-            <div className="clients">
+            <div className={contributions.length % 3 === 1 ? "clients clients-pairs" : "clients"}>
               {contributions.map((c) => (
                 <article className="client" key={c.slug} aria-labelledby={`o-${c.slug}`}>
                   <h3 className="client-name" id={`o-${c.slug}`}>
