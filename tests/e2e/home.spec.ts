@@ -179,11 +179,11 @@ test.describe("home", () => {
   test("open source shows the merged fix first, linked to its pull request", async ({ page }) => {
     await page.goto("/");
     const cards = page.locator("#opensource article");
-    await expect(cards.first().getByRole("heading")).toHaveText("sanitize-html");
+    await expect(cards.first().getByRole("heading")).toHaveText("tailwind-merge");
     await expect(cards.first()).toContainText("merged");
     await expect(cards.first().getByRole("link")).toHaveAttribute(
       "href",
-      "https://github.com/apostrophecms/apostrophe/pull/5782",
+      "https://github.com/dcastil/tailwind-merge/pull/777",
     );
   });
 
