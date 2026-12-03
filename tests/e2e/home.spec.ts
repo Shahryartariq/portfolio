@@ -176,15 +176,16 @@ test.describe("home", () => {
     await expect(satscope.locator(".areas li")).toHaveText(["Blockchain", "Security", "Full-stack"]);
   });
 
-  test("open source shows the merged fix first, linked to its pull request", async ({ page }) => {
+  test("open source shows the merged fixes first, linked to their pull requests", async ({ page }) => {
     await page.goto("/");
     const cards = page.locator("#opensource article");
     await expect(cards.first().getByRole("heading")).toHaveText("tailwind-merge");
     await expect(cards.first()).toContainText("merged");
-    await expect(cards.first().getByRole("link")).toHaveAttribute(
-      "href",
-      "https://github.com/dcastil/tailwind-merge/pull/777",
-    );
+    const links = cards.first().getByRole("link");
+    await expect(links).toHaveCount(3);
+    for (const [i, number] of [777, 783, 784].entries()) {
+      await expect(links.nth(i)).toHaveAttribute("href", `https://github.com/dcastil/tailwind-merge/pull/${number}`);
+    }
   });
 
   test("does not scroll sideways", async ({ page }) => {

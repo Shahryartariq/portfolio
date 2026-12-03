@@ -15,8 +15,12 @@ export const contributions: Contribution[] = [
     name: "tailwind-merge",
     org: "dcastil",
     status: "merged",
-    text: "A translate-none class stayed in the result when a translate-x, translate-y or translate-z class came after it, and because of the order of Tailwind's stylesheet it then won in the browser. Fixed in the default config with tests, and released in v3.7.3.",
-    pulls: [{ number: 777, href: "https://github.com/dcastil/tailwind-merge/pull/777" }],
+    text: "Three fixes to the default config, each found by checking merge results against the order of Tailwind's stylesheet: translate-none, scale-none and line-clamp now merge correctly with the classes they conflict with. All three were merged with tests, and the first is released in v3.7.3.",
+    pulls: [
+      { number: 777, href: "https://github.com/dcastil/tailwind-merge/pull/777" },
+      { number: 783, href: "https://github.com/dcastil/tailwind-merge/pull/783" },
+      { number: 784, href: "https://github.com/dcastil/tailwind-merge/pull/784" },
+    ],
   },
   {
     slug: "sanitize-html",
@@ -25,6 +29,14 @@ export const contributions: Contribution[] = [
     status: "merged",
     text: "A tag that was renamed by transformTags and then discarded could rename the next closing tag at the same depth, which left the output unbalanced. I ran into it while building the reader view for Hashwire, traced it to a stale entry in the parser's state and sent the fix with tests.",
     pulls: [{ number: 5782, href: "https://github.com/apostrophecms/apostrophe/pull/5782" }],
+  },
+  {
+    slug: "tailwindcss",
+    name: "Tailwind CSS",
+    org: "tailwindlabs",
+    status: "review",
+    text: "IntelliSense never suggested filter-none, backdrop-filter-none or the negative hue-rotate utilities, although they compile and are documented. I found the gap by comparing what compiles with what is suggested. The fix also makes canonicalization use the negative utilities.",
+    pulls: [{ number: 20790, href: "https://github.com/tailwindlabs/tailwindcss/pull/20790" }],
   },
   {
     slug: "launder",
