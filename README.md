@@ -4,6 +4,8 @@
 
 My portfolio as a full-stack engineer working across AI, blockchain and security, with a 3D object that changes with each area and a live status check for every project I've shipped.
 
+![The home page: my name drawn in hex digits, a short introduction and a sphere of coloured points](docs/home.jpg)
+
 ## What makes it different
 
 - **A name made of hashes.** The hero draws my name on a canvas, with hex digits cut into the letters that keep re-rolling. Under the cursor they settle to zeros. The real `<h1>` has the same size and line breaks, so nothing shifts when the canvas takes over.
