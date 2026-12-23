@@ -128,7 +128,7 @@ export function toStl(days: Day[], name = "github-skyline"): string {
 
 export async function fetchCalendar(user = GITHUB_USER): Promise<Day[]> {
   const res = await fetch(`https://github.com/users/${user}/contributions`, {
-    headers: { "user-agent": "shehryartariq.vercel.app skyline", accept: "text/html" },
+    headers: { "user-agent": "shehryartariq.me skyline", accept: "text/html" },
     signal: AbortSignal.timeout(8000),
     cache: "no-store",
   });

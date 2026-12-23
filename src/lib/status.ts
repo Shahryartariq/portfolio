@@ -37,7 +37,7 @@ async function check(slug: string, url: string): Promise<SiteStatus> {
       redirect: "follow",
       cache: "no-store",
       signal: AbortSignal.timeout(TIMEOUT_MS),
-      headers: { "user-agent": "shehryartariq.vercel.app status check" },
+      headers: { "user-agent": "shehryartariq.me status check" },
     });
     ms = Math.round(performance.now() - started);
     ok = reachable(res.status);

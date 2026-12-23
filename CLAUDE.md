@@ -1,6 +1,6 @@
 # Portfolio
 
-Muhammad Shehryar Tariq's portfolio site. Live: https://shehryartariq.vercel.app
+Muhammad Shehryar Tariq's portfolio site. Live: https://shehryartariq.me
 
 ## Stack
 

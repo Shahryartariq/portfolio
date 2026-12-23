@@ -5,7 +5,7 @@ export const profile = {
   role: "Full-stack engineer",
   location: "Islamabad, Pakistan",
   email: "shahryartariq57@gmail.com",
-  siteUrl: process.env.SITE_URL ?? "https://shehryartariq.vercel.app",
+  siteUrl: process.env.SITE_URL ?? "https://shehryartariq.me",
   lede:
     "I build web apps in TypeScript and Rust: Bitcoin wallet tools, auth systems, document workflows for banks and legal teams. Everything I ship has tests, CI and a live URL.",
   links: {

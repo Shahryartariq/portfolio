@@ -388,9 +388,9 @@ test("serves SEO files and security headers", async ({ request }) => {
   expect((await request.get("/manifest.webmanifest")).ok()).toBe(true);
   expect((await request.get("/apple-icon")).headers()["content-type"]).toBe("image/png");
   expect((await request.get("/twitter-image")).headers()["content-type"]).toBe("image/png");
-  expect(html).toContain('<link rel="canonical" href="https://shehryartariq.vercel.app"');
+  expect(html).toContain('<link rel="canonical" href="https://shehryartariq.me"');
   expect((await request.get("/robots.txt")).ok()).toBe(true);
-  expect(await (await request.get("/sitemap.xml")).text()).toContain("https://shehryartariq.vercel.app/");
+  expect(await (await request.get("/sitemap.xml")).text()).toContain("https://shehryartariq.me/");
   const og = await request.get("/opengraph-image");
   expect(og.headers()["content-type"]).toBe("image/png");
 });
