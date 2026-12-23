@@ -1,6 +1,6 @@
 # Muhammad Shehryar Tariq: portfolio
 
-**Live: [shehryartariq.vercel.app](https://shehryartariq.vercel.app)**
+**Live: [shehryartariq.me](https://shehryartariq.me)**
 
 My portfolio as a full-stack engineer working across AI, blockchain and security, with a 3D object that changes with each area and a live status check for every project I've shipped.
 
@@ -28,7 +28,7 @@ My portfolio as a full-stack engineer working across AI, blockchain and security
 ## Security and upkeep
 
 - Headers on every response: a content security policy that allows only this site (analytics hosts are added only when an ID is set), HSTS, `nosniff`, no framing, `Cross-Origin-Opener-Policy`, and a locked-down permissions policy.
-- [`/.well-known/security.txt`](https://shehryartariq.vercel.app/.well-known/security.txt) says where to report a problem.
+- [`/.well-known/security.txt`](https://shehryartariq.me/.well-known/security.txt) says where to report a problem.
 - CI runs lint, types, unit tests, a build, browser tests and `npm audit` on what ships. Actions are pinned to commit hashes, and Dependabot proposes updates once a month.
 
 ## Works without the extras
