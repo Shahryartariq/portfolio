@@ -7,6 +7,7 @@ import { chainData } from "@/data/chain";
 import { clients } from "@/data/clients";
 import { contributions, statusText } from "@/data/opensource";
 import { projects } from "@/data/projects";
+import { alphaOf, autoRuns, pullDemos, twMergeOf } from "@/data/pull-demos";
 import { SECTIONS } from "@/components/Header";
 import { asText, looksLikeEmail, mailLink, MAILTO_MAX, MESSAGE_MAX, type MessageBlock } from "@/lib/mine-message";
 import { check, classify, getFreshStatuses, getStatuses, reachable } from "@/lib/status";
@@ -44,6 +45,29 @@ describe("content", () => {
     expect([...order].sort()).toEqual(order);
     const numbers = contributions.flatMap((c) => c.pulls.map((p) => p.href));
     expect(new Set(numbers).size).toBe(numbers.length);
+  });
+
+  it("has a demo for every pull request, and none left over", () => {
+    const numbers = contributions.flatMap((c) => c.pulls.map((p) => p.number));
+    expect(Object.keys(pullDemos).map(Number).sort()).toEqual([...numbers].sort());
+    for (const d of Object.values(pullDemos)) {
+      expect(d.patch.length).toBeGreaterThan(0);
+      for (const line of d.patch) expect(line).toMatch(/^[+-] /);
+    }
+  });
+
+  // Each expected value was returned by the project's own code, before and at the pull request.
+  it("shows the results the real libraries gave", () => {
+    expect(alphaOf([201, 162, 255], 0.4, false)).toBe("rgba(201, , , 0.4)");
+    expect(alphaOf([201, 162, 255], 0.4, true)).toBe("rgba(201, 162, 255, 0.4)");
+    expect(twMergeOf(777, 16, false).kept).toEqual(["translate-none", "translate-x-16"]);
+    expect(twMergeOf(777, 16, true).kept).toEqual(["translate-x-16"]);
+    expect(twMergeOf(783, 150, false).kept).toEqual(["scale-none", "scale-x-150"]);
+    expect(twMergeOf(783, 150, true).kept).toEqual(["scale-x-150"]);
+    expect(twMergeOf(784, "", true).kept).toEqual(["line-clamp-2"]);
+    expect(twMergeOf(818, "sky", false).kept).toEqual(["decoration-clone"]);
+    expect(twMergeOf(818, "sky", true).kept).toEqual(["decoration-sky-500", "decoration-clone"]);
+    expect(autoRuns.map((r) => [r.before.length, r.after.length])).toEqual([[4, 38], [4, 38]]);
   });
 
   it("says what is merged and what is still in review", () => {

@@ -1556,11 +1556,6 @@ div.slot-btn {
   gap: var(--gap);
 }
 
-/* Four cards read better as two rows of two than as three and one. */
-.clients-pairs {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
 .client {
   padding-top: 1.1rem;
   border-top: 3px solid var(--ink);
@@ -1597,10 +1592,763 @@ div.slot-btn {
 }
 
 @media (max-width: 860px) {
-  .clients,
-  .clients-pairs {
+  .clients {
     grid-template-columns: 1fr;
     gap: 2.25rem;
+  }
+}
+
+/* ───────── Open source: one project open, with its demo ───────── */
+.oss {
+  display: grid;
+  /* The last row takes the height the demo has left over, so the list stays tight. */
+  grid-template-rows: repeat(var(--rows), auto) 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  column-gap: clamp(2rem, 5vw, 4.5rem);
+  overflow-anchor: none;
+}
+
+.oss-item {
+  display: contents;
+}
+
+.oss-text {
+  grid-column: 1;
+  padding-block: 1.1rem;
+  border-top: 1px solid var(--rule);
+}
+
+.oss-name {
+  font-size: var(--step-2);
+  font-weight: 740;
+  font-stretch: 115%;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.oss-name button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  cursor: pointer;
+  color: var(--dim);
+  transition: color 0.2s;
+}
+
+/* A plus on the projects that can be opened. */
+.oss-name button::after {
+  content: "";
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  background:
+    linear-gradient(currentcolor, currentcolor) center / 100% 2px no-repeat,
+    linear-gradient(currentcolor, currentcolor) center / 2px 100% no-repeat;
+  transition: rotate 0.35s, opacity 0.2s;
+}
+
+.oss-name button:hover {
+  color: var(--ink);
+}
+
+.oss-name button:hover::after {
+  color: var(--accent);
+  rotate: 90deg;
+}
+
+.oss-item[data-open] .oss-name button::after {
+  opacity: 0;
+  rotate: 90deg;
+}
+
+.oss-item[data-open] .oss-name button {
+  color: var(--ink);
+  cursor: default;
+}
+
+.oss-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.35rem;
+  font-size: var(--step--1);
+  color: var(--dim);
+}
+
+.oss-marks {
+  display: inline-flex;
+  gap: 0.25rem;
+}
+
+/* One mark per pull request: filled when it is merged, an outline while it is in review. */
+.mark-pull {
+  flex: none;
+  width: 0.6rem;
+  height: 0.6rem;
+  border: 1.5px solid var(--accent);
+  border-radius: 50%;
+}
+
+.mark-pull[data-merged] {
+  background: var(--accent);
+}
+
+.oss-body > p:first-child {
+  margin-top: 0.85rem;
+  color: var(--dim);
+  font-size: 0.9375rem;
+  max-width: 36rem;
+}
+
+.oss-body .links {
+  margin-top: 1rem;
+}
+
+.stage-pull {
+  grid-column: 2;
+  grid-row: 1 / -1;
+  align-self: start;
+  position: sticky;
+  top: 5.5rem;
+  min-width: 0;
+}
+
+.demo-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: 0.9rem;
+}
+
+.demo-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.25rem;
+  padding: 0 0.6rem;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: none;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+/* Four don't fit on one line, so they make two rows. */
+.demo-tabs:has(> :nth-child(4)) {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.demo-tabs button .dim {
+  font-weight: 400;
+}
+
+.demo-tabs button:hover {
+  border-color: var(--dim);
+}
+
+.demo-tabs button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.demo-tabs button[aria-pressed="true"] .dim {
+  color: var(--ink);
+}
+
+.demo {
+  --state: var(--down);
+}
+
+.demo[data-fixed="true"] {
+  --state: var(--live);
+}
+
+.demo-scene {
+  position: relative;
+  display: grid;
+  min-height: 26rem;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--state) 45%, var(--rule));
+  border-radius: 4px 4px 0 0;
+  background: var(--deck);
+  transition: border-color 0.6s;
+}
+
+.hex-field {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.42;
+  /* Clear behind the demo, dense at the edges. */
+  mask-image: radial-gradient(ellipse 62% 60% at 50% 50%, transparent 55%, #000 125%);
+}
+
+.demo-play > * {
+  max-width: 100%;
+}
+
+.demo-play {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  justify-items: center;
+  gap: 1.5rem;
+  min-width: 0;
+  padding: 2rem clamp(1rem, 4vw, 2.5rem);
+  overflow-wrap: anywhere;
+}
+
+.demo-switch {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: 1px solid var(--rule);
+  border-top: 0;
+  border-radius: 0 0 4px 4px;
+  background: var(--deck);
+  overflow: hidden;
+}
+
+/* The filled half slides over to the side that is on. */
+.demo-switch::before {
+  content: "";
+  position: absolute;
+  inset: 0 50% 0 0;
+  background: var(--state);
+  transition: translate 0.45s cubic-bezier(0.3, 1.2, 0.4, 1), background 0.45s;
+}
+
+.demo[data-fixed="true"] .demo-switch::before {
+  translate: 100% 0;
+}
+
+.demo-switch button {
+  position: relative;
+  min-height: 3rem;
+  border: 0;
+  background: none;
+  font-weight: 700;
+  color: var(--dim);
+  cursor: pointer;
+  transition: color 0.3s;
+}
+
+.demo-switch button:hover {
+  color: var(--ink);
+}
+
+.demo-switch button[aria-pressed="true"] {
+  color: var(--accent-ink);
+}
+
+.demo-switch button:focus-visible {
+  outline-offset: -4px;
+  outline-color: var(--ink);
+}
+
+.demo-switch button[aria-pressed="true"]:focus-visible {
+  outline-color: var(--accent-ink);
+}
+
+.demo-say {
+  display: grid;
+  margin-top: 1rem;
+}
+
+.demo-say p {
+  grid-area: 1 / 1;
+  opacity: 0;
+  translate: 0 0.4rem;
+  transition: opacity 0.25s, translate 0.35s;
+}
+
+.demo-say p[data-on] {
+  opacity: 1;
+  translate: none;
+  transition-delay: 0.12s;
+}
+
+.demo-patch {
+  margin: 0.85rem 0 0;
+  display: grid;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: var(--dim);
+}
+
+.demo-patch code {
+  font: inherit;
+  padding: 0.1rem 0.75rem;
+  border-left: 2px solid var(--rule);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  transition: color 0.4s, border-color 0.4s, background 0.4s;
+}
+
+.demo[data-fixed="true"] .demo-patch code {
+  color: var(--ink);
+  border-color: var(--live);
+  background: color-mix(in srgb, var(--live) 10%, transparent);
+}
+
+.demo[data-fixed="true"] .demo-patch code[data-sign="-"] {
+  color: var(--dim);
+  border-color: var(--down);
+  background: color-mix(in srgb, var(--down) 10%, transparent);
+}
+
+/* Pieces of the demos */
+.demo-classes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.demo-classes li {
+  position: relative;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--night);
+  font-size: 0.875rem;
+  transition: translate 0.5s cubic-bezier(0.5, 0, 0.7, 0.4), rotate 0.5s, color 0.3s, border-color 0.3s;
+}
+
+.demo-classes li::after {
+  content: "";
+  position: absolute;
+  left: 0.5rem;
+  right: 0.5rem;
+  top: 50%;
+  height: 1.5px;
+  background: var(--state);
+  scale: 0 1;
+  transform-origin: left;
+  transition: scale 0.3s;
+}
+
+.demo-classes li[data-dropped] {
+  color: var(--dim);
+  border-style: dashed;
+  translate: 0 0.35rem;
+  rotate: -3deg;
+}
+
+.demo-classes li[data-dropped]::after {
+  scale: 1;
+}
+
+.demo-track {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  max-width: 17rem;
+  height: 6rem;
+}
+
+.demo-track-mid {
+  justify-content: center;
+}
+
+.demo-box,
+.demo-ghost {
+  width: 5rem;
+  height: 5rem;
+  border-radius: 6px;
+}
+
+.demo-ghost {
+  position: absolute;
+  border: 1.5px dashed var(--dim);
+}
+
+.demo-box {
+  position: relative;
+  background: var(--state);
+  transition: translate 0.55s cubic-bezier(0.3, 1.45, 0.5, 1), scale 0.55s cubic-bezier(0.3, 1.45, 0.5, 1),
+    background 0.4s;
+}
+
+.demo-slider {
+  display: block;
+  width: 100%;
+  max-width: 17rem;
+}
+
+.demo-slider input {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 2rem;
+  margin: 0;
+  background: none;
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.demo-slider input:active {
+  cursor: grabbing;
+}
+
+.demo-slider input::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--accent) var(--at), var(--rule) var(--at));
+}
+
+.demo-slider input::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--accent) var(--at), var(--rule) var(--at));
+}
+
+.demo-slider input::-webkit-slider-thumb {
+  appearance: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-top: calc(2px - 0.75rem);
+  border: 4px solid var(--deck);
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 1.5px var(--accent);
+}
+
+.demo-slider input::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 4px solid var(--deck);
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 1.5px var(--accent);
+}
+
+.demo-picks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.demo-pick {
+  min-height: 2.25rem;
+  max-width: 100%;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--night);
+  color: var(--dim);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.demo-pick:hover {
+  color: var(--ink);
+  border-color: var(--dim);
+}
+
+.demo-pick[aria-pressed="true"] {
+  color: var(--ink);
+  border-color: var(--accent);
+}
+
+.demo-swatch {
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 4px solid var(--deck);
+  border-radius: 50%;
+  background: var(--swatch);
+  cursor: pointer;
+}
+
+.demo-swatch[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+.demo-clamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  width: 100%;
+  max-width: 25rem;
+  font-size: 1.25rem;
+  line-height: 1.6;
+  font-weight: 600;
+}
+
+.demo-clamp::-webkit-scrollbar {
+  width: 8px;
+}
+
+.demo-clamp::-webkit-scrollbar-thumb {
+  border-radius: 4px;
+  background: var(--down);
+}
+
+.demo-underline {
+  font-size: clamp(2rem, 5vw, 3.1rem);
+  font-weight: 780;
+  font-stretch: 118%;
+  line-height: 1.3;
+  letter-spacing: -0.025em;
+  text-align: center;
+  text-decoration: underline;
+  text-decoration-thickness: 0.14em;
+  text-underline-offset: 0.16em;
+  text-decoration-skip-ink: none;
+  transition: text-decoration-color 0.4s;
+}
+
+.demo-io {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.35rem;
+  width: 100%;
+  max-width: 30rem;
+}
+
+.demo-io-mid {
+  text-align: center;
+}
+
+.demo-label {
+  font-size: var(--step--1);
+  color: var(--dim);
+}
+
+.demo-label:nth-of-type(3) {
+  margin-top: 1rem;
+}
+
+.demo-html {
+  color: var(--dim);
+  overflow-wrap: anywhere;
+}
+
+.demo-html-big {
+  font-size: clamp(1rem, 1.6vw, 1.15rem);
+  line-height: 1.7;
+}
+
+.demo-html b {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.demo-html .demo-tag {
+  padding: 0.1rem 0.3rem;
+  border-radius: 4px;
+  color: var(--state);
+  background: color-mix(in srgb, var(--state) 16%, transparent);
+  transition: color 0.4s, background 0.4s;
+}
+
+.demo-result,
+.demo-out {
+  color: var(--state);
+  overflow-wrap: anywhere;
+  transition: color 0.4s;
+}
+
+.demo-result {
+  font-size: clamp(1.15rem, 2.4vw, 1.5rem);
+  line-height: 1.4;
+  min-height: 2.8em;
+}
+
+.demo-colour {
+  display: grid;
+  max-width: 100%;
+  justify-items: center;
+  gap: 1rem;
+  text-align: center;
+}
+
+.demo-out {
+  font-size: 1.05rem;
+}
+
+/* A checked sheet, so an empty swatch and a see-through colour both show for what they are. */
+.demo-paint {
+  width: 11rem;
+  height: 6.5rem;
+  border: 1.5px dashed var(--state);
+  border-radius: 6px;
+  overflow: hidden;
+  background: repeating-conic-gradient(var(--rule) 0 25%, var(--night) 0 50%) 0 0 / 1.25rem 1.25rem;
+}
+
+.demo-paint span {
+  display: block;
+  height: 100%;
+}
+
+.demo-docs {
+  width: 100%;
+  max-width: 30rem;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--night);
+}
+
+/* A missing row has no height; when it's added the table opens up to let it in. */
+.demo-docs li {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 0.6s cubic-bezier(0.3, 1.2, 0.4, 1), background 0.5s;
+}
+
+.demo-docs li[data-missing] {
+  grid-template-rows: 0fr;
+}
+
+.demo-docs li > div {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  gap: 0.25rem 1rem;
+  align-items: baseline;
+  min-height: 0;
+  overflow: hidden;
+  padding-inline: 1rem;
+  font-size: 0.9375rem;
+}
+
+.demo-docs li > div > span {
+  padding-block: 0.7rem;
+}
+
+.demo-docs li[data-new] {
+  background: color-mix(in srgb, var(--state) 12%, transparent);
+}
+
+.demo-suggest {
+  width: 100%;
+  min-height: 11rem;
+  text-align: center;
+}
+
+.demo-count {
+  color: var(--dim);
+}
+
+.demo-count b {
+  display: inline-block;
+  font-size: 2.6rem;
+  font-weight: 800;
+  font-stretch: 120%;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--state);
+  transition: color 0.4s;
+}
+
+.demo-suggest ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.3rem;
+  margin-top: 0.9rem;
+}
+
+.demo-suggest li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  background: var(--night);
+  animation: pop 0.4s calc(var(--i) * 14ms) cubic-bezier(0.3, 1.45, 0.5, 1) backwards;
+}
+
+.demo-hue {
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #7fb0ff, #c9a2ff);
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    scale: 0.5;
+    translate: 0 0.6rem;
+  }
+}
+
+/* Migrations pile up like sheets of paper. */
+.demo-files {
+  display: flex;
+  height: 7rem;
+  padding-right: 3.4rem;
+}
+
+.demo-files li {
+  width: 1.5rem;
+  animation: pop 0.45s cubic-bezier(0.3, 1.45, 0.5, 1) backwards;
+}
+
+.demo-files li::before {
+  content: "";
+  display: block;
+  width: 4.75rem;
+  height: 6.25rem;
+  border: 1.5px solid var(--state);
+  border-radius: 5px;
+  background:
+    linear-gradient(var(--state), var(--state)) 0.75rem 1.1rem / 2.2rem 3px no-repeat,
+    linear-gradient(var(--rule), var(--rule)) 0.75rem 2rem / 3rem 3px no-repeat,
+    linear-gradient(var(--rule), var(--rule)) 0.75rem 2.7rem / 2.6rem 3px no-repeat,
+    var(--deck-hi);
+  box-shadow: -6px 0 12px rgb(0 0 0 / 0.18);
+  transition: border-color 0.4s;
+}
+
+@media (max-width: 860px) {
+  .oss {
+    display: block;
+  }
+  .oss-item {
+    display: block;
+  }
+  .stage-pull {
+    position: static;
+    margin-bottom: 2.25rem;
+  }
+  .demo-scene {
+    min-height: 23rem;
+  }
+  .demo-tabs:has(> :nth-child(4)) {
+    display: flex;
+  }
+  .demo-tabs:has(> :nth-child(4)) button {
+    flex: 1 1 auto;
+  }
+  .demo-files li {
+    width: 0.95rem;
+  }
+  .demo-docs li > div {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .demo-docs li > div > span + span {
+    padding-top: 0;
   }
 }
 
@@ -1859,6 +2607,23 @@ section[tabindex="-1"]:focus {
     display: none !important;
   }
 
+  .oss-body[hidden] {
+    display: block !important;
+  }
+
+  .oss,
+  .oss-item {
+    display: block;
+  }
+
+  .oss-name button {
+    color: var(--ink);
+  }
+
+  .oss-name button::after {
+    display: none;
+  }
+
   .hash-name[data-ready="true"] .hash-name-fallback {
     color: var(--ink);
   }
@@ -1901,6 +2666,7 @@ section[tabindex="-1"]:focus {
   .feature,
   .row,
   .client,
+  .oss-text,
   .panel,
   .area {
     break-inside: avoid;
