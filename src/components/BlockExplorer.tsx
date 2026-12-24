@@ -49,9 +49,12 @@ function Details({ block }: { block: Block }) {
       </div>
       {block.txs.length > 0 && (
         <div className="txs">
-          <p className="txs-head">
-            {block.txs.length} {block.txs.length === 1 ? one : many}
-          </p>
+          {/* My own products share entries, and the title already counts them. */}
+          {block.kind !== "build" && (
+            <p className="txs-head">
+              {block.txs.length} {block.txs.length === 1 ? one : many}
+            </p>
+          )}
           <ol>
             {block.txs.map((tx) => (
               <li key={tx.title}>
@@ -129,7 +132,14 @@ export function BlockExplorer({ blocks, pending }: { blocks: Block[]; pending: B
     const t0 = performance.now();
     setResult("");
     setChecks(blocks.map(() => "checking"));
-    const broken = await verifyInBrowser(blocks);
+    let broken: number;
+    try {
+      broken = await verifyInBrowser(blocks);
+    } catch {
+      setChecks(blocks.map(() => "idle"));
+      setResult("This browser couldn't run the check.");
+      return;
+    }
     const ms = Math.max(1, Math.round(performance.now() - t0));
     // Light the links up one after another so you can watch it propagate.
     for (let i = 0; i < blocks.length; i++) {

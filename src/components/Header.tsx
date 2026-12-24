@@ -9,6 +9,7 @@ export const SECTIONS = [
   { id: "experience", label: "Experience" },
   { id: "projects", label: "Projects" },
   { id: "clients", label: "Client work" },
+  { id: "opensource", label: "Open source", keywords: "contributions pull requests" },
   { id: "about", label: "About" },
   { id: "contact", label: "Contact" },
 ] as const satisfies readonly { id: string; label: string; keywords?: string }[];

@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import {
   asText,
   looksLikeEmail,
-  mailto,
+  mailLink,
   MESSAGE_MAX,
   type MessageBlock,
   type MinerIn,
@@ -39,13 +39,23 @@ export function MineMessage({ to, prev, height }: { to: string; prev: string; he
   const errorId = useId();
   const worker = useRef<Worker | null>(null);
   const result = useRef<HTMLDivElement>(null);
+  const live = useRef<HTMLDivElement>(null);
+  const form = useRef<HTMLFormElement>(null);
+  const lastStep = useRef<State["step"]>("write");
   const fallback = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => () => worker.current?.terminate(), []);
 
-  // The form is replaced by the result, so focus would otherwise fall back to the top of the page.
+  // Each step removes the button that was just pressed, so focus would otherwise fall
+  // back to the top of the page. Move it to where the next step is.
   useEffect(() => {
+    const from = lastStep.current;
+    lastStep.current = state.step;
+    if (from === state.step) return;
     if (state.step === "mined") result.current?.focus();
+    else if (state.step === "mining") live.current?.focus();
+    else if (from === "mined") form.current?.querySelector<HTMLElement>("[name=from]")?.focus();
+    else form.current?.querySelector<HTMLElement>("[type=submit]")?.focus();
   }, [state.step]);
 
   const stop = () => {
@@ -98,6 +108,7 @@ export function MineMessage({ to, prev, height }: { to: string; prev: string; he
 
   if (state.step === "mined") {
     const text = asText(to, state.block, state.nonce, state.hash);
+    const link = mailLink(to, state.block, state.nonce, state.hash);
     const copy = async () => {
       try {
         await navigator.clipboard.writeText(text);
@@ -129,13 +140,27 @@ export function MineMessage({ to, prev, height }: { to: string; prev: string; he
             </dd>
           </div>
         </dl>
+        {!link.complete && (
+          <p className="miner-long">
+            Your message is too long for a mail link. Copy it first, then paste it into the email.
+          </p>
+        )}
         <p className="actions">
-          <a className="btn btn-primary" href={mailto(to, state.block, state.nonce, state.hash)}>
-            Send it by email
-          </a>
-          <button type="button" className="btn" onClick={copy}>
-            <span aria-live="polite">{copied === "done" ? "Copied" : "Copy the message instead"}</span>
+          {link.complete && (
+            <a className="btn btn-primary" href={link.href}>
+              Send it by email
+            </a>
+          )}
+          <button type="button" className={link.complete ? "btn" : "btn btn-primary"} onClick={copy}>
+            <span aria-live="polite">
+              {copied === "done" ? "Copied" : link.complete ? "Copy the message instead" : "Copy the message"}
+            </span>
           </button>
+          {!link.complete && (
+            <a className="btn" href={link.href}>
+              Open an email to paste into
+            </a>
+          )}
           <button type="button" className="btn" onClick={() => setState({ step: "write" })}>
             Write another
           </button>
@@ -155,7 +180,7 @@ export function MineMessage({ to, prev, height }: { to: string; prev: string; he
 
   const mining = state.step === "mining";
   return (
-    <form className="miner" onSubmit={onSubmit} noValidate aria-busy={mining}>
+    <form className="miner" ref={form} onSubmit={onSubmit} noValidate aria-busy={mining}>
       <p className="miner-title">Or send a message with proof of work</p>
       <p className="dim">
         Before your email app opens, your browser does a second or two of SHA-256 work on the message. It&rsquo;s
@@ -207,7 +232,7 @@ export function MineMessage({ to, prev, height }: { to: string; prev: string; he
         </p>
       )}
       {mining ? (
-        <div className="miner-live" role="status" aria-live="off">
+        <div className="miner-live" ref={live} tabIndex={-1} role="group" aria-label="Working on the proof">
           <p>
             <span className="mono">nonce {state.nonce.toLocaleString("en-US")}</span>
             <span className="mono dim">{state.rate.toLocaleString("en-US")} hashes/s</span>

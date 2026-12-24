@@ -7,39 +7,21 @@ import { Disciplines } from "@/components/Disciplines";
 import { GitHubSkyline } from "@/components/GitHubSkyline";
 import { HashName } from "@/components/HashName";
 import { Heatmap } from "@/components/Heatmap";
+import { StatusBadge, StatusProvider, StatusSentence, StatusSummary } from "@/components/LiveStatus";
 import { MineMessage } from "@/components/MineMessage";
 import { clients } from "@/data/clients";
-import { contributions } from "@/data/opensource";
+import { contributions, statusText } from "@/data/opensource";
 import { AREA_LABEL } from "@/data/disciplines";
 import { projects, type Project } from "@/data/projects";
 import { about, profile } from "@/data/profile";
 import { getChain } from "@/lib/chain";
-import { getStatuses, type SiteStatus } from "@/lib/status";
+import { getStatuses } from "@/lib/status";
 import { getCalendar } from "@/lib/calendar";
 import { GITHUB_USER, prettyDate, stats as calendarStats } from "@/lib/contributions";
 
 export const revalidate = 300;
 
 const REPO = "https://github.com/Shahryartariq/portfolio";
-
-function utcTime(iso: string): string {
-  const d = new Date(iso);
-  return `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")} UTC`;
-}
-
-function StatusBadge({ status }: { status?: SiteStatus }) {
-  if (!status) return null;
-  const text =
-    status.state === "down"
-      ? "Not responding"
-      : `${status.state === "slow" ? "Slow" : "Up"}, ${status.ms} ms`;
-  return (
-    <span className="status" data-testid={`status-${status.slug}`}>
-      <span className="dot" data-state={status.state} aria-hidden="true" />
-      {text}
-    </span>
-  );
-}
 
 function Areas({ areas }: { areas: Project["areas"] }) {
   return (
@@ -69,12 +51,13 @@ function ProjectLinks({ p }: { p: Project }) {
 }
 
 export default async function Home() {
-  const [{ blocks, pending }, statuses, calendar] = await Promise.all([getChain(), getStatuses(), getCalendar()]);
+  // Mining the timeline blocks this process for about a second. Finish it before the
+  // status checks start, so that second isn't counted as a project's response time.
+  const { blocks, pending } = await getChain();
+  const [statuses, calendar] = await Promise.all([getStatuses(), getCalendar()]);
   const gh = calendarStats(calendar.days);
   const tip = blocks[blocks.length - 1];
-  const statusList = Object.values(statuses);
-  const up = statusList.filter((s) => s.state !== "down").length;
-  const checkedAt = statusList[0]?.checkedAt;
+  const pulls = contributions.flatMap((c) => c.pulls);
   const featured = projects.filter((p) => p.featured);
   const rest = projects.filter((p) => !p.featured);
 
@@ -103,12 +86,11 @@ export default async function Home() {
     ...clients
       .filter((c) => c.href)
       .map((c) => ({ id: `c-${c.slug}`, label: c.name, hint: "Client site", action: c.href!, keywords: "client work" })),
-    { id: "s-opensource", label: "Open source", hint: "Section", action: "#opensource", keywords: "contributions pull requests" },
     ...contributions.flatMap((c) =>
       c.pulls.map((pr) => ({
         id: `o-${pr.number}`,
         label: `${c.name} pull request #${pr.number}`,
-        hint: c.status === "merged" ? "Merged" : "In review",
+        hint: pr.merged ? "Merged" : "In review",
         action: pr.href,
         keywords: "open source contribution",
       })),
@@ -214,7 +196,7 @@ export default async function Home() {
   };
 
   return (
-    <>
+    <StatusProvider initial={statuses}>
       {/* "<" is escaped so no value can ever close the script tag early. */}
       <script
         type="application/ld+json"
@@ -243,10 +225,7 @@ export default async function Home() {
                   </a>
                 </p>
                 <p className="hero-now dim">
-                  Now: {tip.title} at {tip.org}, Islamabad.{" "}
-                  {up === projects.length
-                    ? `All ${projects.length} of my projects are live right now.`
-                    : `${up} of my ${projects.length} projects are live right now.`}
+                  Now: {tip.title} at {tip.org}, Islamabad. <StatusSentence />
                 </p>
               </>
             }
@@ -324,18 +303,11 @@ export default async function Home() {
               </h2>
               <div>
                 <p className="section-note">
-                  Seven products I designed, built and deployed myself, across all four areas. Each has tests, CI and a
-                  public repo. The status next to each one is checked by this site&rsquo;s server every five minutes.
+                  {projects.length} products I designed, built and deployed myself, across all four areas. Each has
+                  tests, CI and a public repo. This site&rsquo;s server checks that each one is up, and checks
+                  again if the last result is more than five minutes old.
                 </p>
-                {checkedAt && (
-                  <p className="status-line">
-                    <span className="status">
-                      <span className="dot" data-state={up === projects.length ? "up" : "slow"} aria-hidden="true" />
-                      {up} of {projects.length} up
-                    </span>
-                    <span>Last checked {utcTime(checkedAt)}</span>
-                  </p>
-                )}
+                <StatusSummary />
               </div>
             </div>
 
@@ -343,7 +315,7 @@ export default async function Home() {
               {featured.map((p) => (
                 <article className="feature" key={p.slug} aria-labelledby={`p-${p.slug}`}>
                   <div className="feature-top">
-                    <StatusBadge status={statuses[p.slug]} />
+                    <StatusBadge slug={p.slug} />
                     <Areas areas={p.areas} />
                   </div>
                   <h3 className="feature-name" id={`p-${p.slug}`}>
@@ -369,7 +341,7 @@ export default async function Home() {
                   <h3 className="row-name" id={`p-${p.slug}`}>
                     {p.name}
                   </h3>
-                  <StatusBadge status={statuses[p.slug]} />
+                  <StatusBadge slug={p.slug} />
                   <p className="row-pitch">{p.pitch}</p>
                   <Areas areas={p.areas} />
                   <ProjectLinks p={p} />
@@ -420,7 +392,8 @@ export default async function Home() {
                 Open source
               </h2>
               <p className="section-note">
-                Bug fixes I sent to open-source libraries, each with tests. Merged ones come first.
+                {pulls.length} pull requests to other people&rsquo;s projects: {statusText({ pulls })}. Projects with
+                merged work come first.
               </p>
             </div>
             <div className={contributions.length % 3 === 1 ? "clients clients-pairs" : "clients"}>
@@ -430,13 +403,14 @@ export default async function Home() {
                     {c.name}
                   </h3>
                   <p className="client-meta">
-                    {c.org}, {c.status === "merged" ? "merged" : "in review"}
+                    {c.org}, {statusText(c)}
                   </p>
                   <p>{c.text}</p>
                   <p className="links">
                     {c.pulls.map((pr) => (
                       <a key={pr.number} href={pr.href} target="_blank" rel="noopener">
                         Pull request #{pr.number}
+                        {!pr.merged && c.pulls.some((p) => p.merged) ? ", in review" : ""}
                         <span className="sr-only"> to {c.name} (opens in a new tab)</span>
                       </a>
                     ))}
@@ -540,6 +514,6 @@ export default async function Home() {
         </div>
       </footer>
       <CommandPalette items={palette} />
-    </>
+    </StatusProvider>
   );
 }

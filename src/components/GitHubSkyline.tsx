@@ -66,6 +66,8 @@ export function GitHubSkyline({
     if (!el) return;
     let disposed = false;
     let started = false;
+    let inView = false;
+    let rise = false;
     const canvas = document.createElement("canvas");
     canvas.setAttribute("aria-hidden", "true");
     el.appendChild(canvas);
@@ -114,6 +116,9 @@ export function GitHubSkyline({
             },
             dispose: () => sky.dispose(),
           };
+          // The engine loads after the scroll events that matter may have fired.
+          driver.current.send({ type: "visible", visible: inView });
+          if (rise) driver.current.send({ type: "rise" });
           setReady(true);
         } catch {
           setFailed(true);
@@ -125,9 +130,12 @@ export function GitHubSkyline({
     const near = new IntersectionObserver(([e]) => e.isIntersecting && void start(), { rootMargin: "400px 0px" });
     near.observe(el);
     const seen = new IntersectionObserver(
-      ([e]) => {
-        driver.current?.send({ type: "visible", visible: e.isIntersecting });
-        if (e.intersectionRatio > 0.35) driver.current?.send({ type: "rise" });
+      (entries) => {
+        const e = entries[entries.length - 1];
+        inView = e.isIntersecting;
+        rise ||= e.intersectionRatio > 0.35;
+        driver.current?.send({ type: "visible", visible: inView });
+        if (rise) driver.current?.send({ type: "rise" });
       },
       { threshold: [0, 0.35, 0.6] },
     );
@@ -148,7 +156,7 @@ export function GitHubSkyline({
       pointerPx.current = { x: e.clientX - r.left, y: e.clientY - r.top };
       return { x: ((e.clientX - r.left) / r.width) * 2 - 1, y: -(((e.clientY - r.top) / r.height) * 2 - 1) };
     };
-    let down: { x: number; y: number; id: number } | null = null;
+    let down: { x: number; y: number; id: number; moved: number } | null = null;
     const onMove = (e: PointerEvent) => {
       const p = ndc(e);
       if (!down) {
@@ -159,28 +167,31 @@ export function GitHubSkyline({
       if (down.id !== e.pointerId) return;
       const dx = e.clientX - down.x;
       const dy = e.clientY - down.y;
+      down.moved += Math.abs(dx) + Math.abs(dy);
       down.x = e.clientX;
       down.y = e.clientY;
       driver.current?.send({ type: "drag", dx: (dx / el.clientWidth) * Math.PI, dy: (dy / el.clientHeight) * 1.2 });
     };
     const onDown = (e: PointerEvent) => {
-      down = { x: e.clientX, y: e.clientY, id: e.pointerId };
+      down = { x: e.clientX, y: e.clientY, id: e.pointerId, moved: 0 };
       el.setPointerCapture(e.pointerId);
       el.dataset.dragging = "true";
       driver.current?.send({ type: "pointer", x: null });
     };
     const onUp = (e: PointerEvent) => {
       if (!down || down.id !== e.pointerId) return;
+      // A finger can't hover, so a tap shows the day and it stays until the next touch.
+      const tapped = e.type === "pointerup" && down.moved < 10;
       down = null;
       delete el.dataset.dragging;
       driver.current?.send({ type: "release" });
-      if (e.pointerType === "mouse") {
+      if (e.pointerType === "mouse" || tapped) {
         const p = ndc(e);
         driver.current?.send({ type: "pointer", x: p.x, y: p.y });
       }
     };
-    const onLeave = () => {
-      if (!down) driver.current?.send({ type: "pointer", x: null });
+    const onLeave = (e: PointerEvent) => {
+      if (!down && e.pointerType !== "touch") driver.current?.send({ type: "pointer", x: null });
     };
     // Arrow keys turn the city, so it isn't mouse-only.
     const onKey = (e: KeyboardEvent) => {
@@ -245,7 +256,7 @@ export function GitHubSkyline({
           aria-label="3D city of my GitHub year. Use the arrow keys to turn it."
         />
         {day && tip && (
-          <p className="skyline-tip" role="status" style={{ left: tip.x, top: tip.y }}>
+          <p className="skyline-tip" role="status" style={{ left: `clamp(5.5rem, ${tip.x}px, 100% - 5.5rem)`, top: tip.y }}>
             <b>
               {day.count === 0 ? "No" : day.count.toLocaleString("en-US")} contribution{day.count === 1 ? "" : "s"}
             </b>
@@ -255,11 +266,18 @@ export function GitHubSkyline({
       </div>
       <div className="skyline-bar">
         <p className="dim">
-          {ready
-            ? "Drag or use the arrow keys to turn the city. Hover a building to see the day."
-            : failed
-              ? "The 3D view couldn\u2019t start in this browser, so this is the flat calendar."
-              : "One building per day."}
+          {ready ? (
+            <>
+              <span className="hint-fine">
+                Drag or use the arrow keys to turn the city. Hover a building to see the day.
+              </span>
+              <span className="hint-coarse">Swipe sideways to turn the city. Tap a building to see the day.</span>
+            </>
+          ) : failed ? (
+            "The 3D view couldn\u2019t start in this browser, so this is the flat calendar."
+          ) : (
+            "One building per day."
+          )}
         </p>
         <button type="button" className="btn" onClick={download}>
           Download for 3D printing (STL)
