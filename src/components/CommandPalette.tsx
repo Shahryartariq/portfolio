@@ -60,6 +60,12 @@ export function CommandPalette({ items }: { items: PaletteItem[] }) {
     };
   }, [open, close]);
 
+  // Focus stays in the search box, so the browser doesn't scroll the list by itself.
+  const move = (to: number) => {
+    setActive(to);
+    document.getElementById(`${listId}-${results[to]?.id}`)?.scrollIntoView({ block: "nearest", behavior: "instant" });
+  };
+
   const run = async (item: PaletteItem) => {
     const a = item.action;
     if (a.startsWith("copy:")) {
@@ -92,10 +98,10 @@ export function CommandPalette({ items }: { items: PaletteItem[] }) {
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "ArrowDown") {
       e.preventDefault();
-      setActive((i) => (results.length ? (i + 1) % results.length : 0));
+      if (results.length) move((active + 1) % results.length);
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
-      setActive((i) => (results.length ? (i - 1 + results.length) % results.length : 0));
+      if (results.length) move((active - 1 + results.length) % results.length);
     } else if (e.key === "Enter" && results[active]) {
       e.preventDefault();
       void run(results[active]);

@@ -8,8 +8,7 @@ function hex(buf: ArrayBuffer): string {
   return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-self.onmessage = async (e: MessageEvent<MinerIn>) => {
-  const { block } = e.data;
+async function mine({ block }: MinerIn) {
   const started = performance.now();
   let lastReport = started;
   let lastNonce = 0;
@@ -29,4 +28,11 @@ self.onmessage = async (e: MessageEvent<MinerIn>) => {
       lastNonce = nonce;
     }
   }
+}
+
+self.onmessage = (e: MessageEvent<MinerIn>) => {
+  // A rejected promise doesn't reach the page's onerror, so throw it again outside the promise.
+  mine(e.data).catch((err) => setTimeout(() => {
+    throw err;
+  }));
 };

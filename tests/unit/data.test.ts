@@ -1,15 +1,16 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/cache", () => ({ unstable_cache: (fn: unknown) => fn }));
 
 import { filterItems, type PaletteItem } from "@/components/CommandPalette";
 import { chainData } from "@/data/chain";
 import { clients } from "@/data/clients";
-import { contributions } from "@/data/opensource";
+import { contributions, statusText } from "@/data/opensource";
 import { projects } from "@/data/projects";
 import { SECTIONS } from "@/components/Header";
-import { asText, looksLikeEmail, mailto, MESSAGE_MAX, type MessageBlock } from "@/lib/mine-message";
-import { classify, getStatuses, reachable } from "@/lib/status";
+import { asText, looksLikeEmail, mailLink, MAILTO_MAX, MESSAGE_MAX, type MessageBlock } from "@/lib/mine-message";
+import { check, classify, getFreshStatuses, getStatuses, reachable } from "@/lib/status";
+import { checkedLabel, countUp, isStale, secondsLeft, STATUS_TTL_MS, type Statuses } from "@/lib/status-shared";
 
 describe("content", () => {
   it("has unique project slugs with https links", () => {
@@ -38,8 +39,26 @@ describe("content", () => {
         expect(pr.href).toMatch(new RegExp(`^https://github\\.com/[a-z-]+/[a-z-]+/pull/${pr.number}$`));
       }
     }
-    const statuses = contributions.map((c) => c.status);
-    expect([...statuses].sort()).toEqual(statuses);
+    // Projects with merged work, then the ones only in review.
+    const order = contributions.map((c) => (c.pulls.some((p) => p.merged) ? 0 : 1));
+    expect([...order].sort()).toEqual(order);
+    const numbers = contributions.flatMap((c) => c.pulls.map((p) => p.href));
+    expect(new Set(numbers).size).toBe(numbers.length);
+  });
+
+  it("says what is merged and what is still in review", () => {
+    const merged = { number: 1, href: "", merged: true };
+    const open = { number: 2, href: "" };
+    expect(statusText({ pulls: [merged] })).toBe("merged");
+    expect(statusText({ pulls: [open] })).toBe("in review");
+    expect(statusText({ pulls: [merged, open] })).toBe("1 merged, 1 in review");
+  });
+
+  it("counts and names every project in the timeline", () => {
+    const builds = chainData.find((d) => d.id === "builds")!;
+    expect(builds.title).toBe(`${projects.length} products, shipped`);
+    const named = builds.txs.map((t) => t.title).join(" ");
+    for (const p of projects) expect(named).toContain(p.name);
   });
 
   it("never links internal client tools", () => {
@@ -66,6 +85,71 @@ describe("status", () => {
     process.env.STATUS_SAMPLE_DATA = "1";
     const s = await getStatuses();
     expect(Object.keys(s).sort()).toEqual(projects.map((p) => p.slug).sort());
+  });
+});
+
+describe("keeping the status fresh", () => {
+  const at = Date.parse("2026-12-24T04:28:00.000Z");
+  const one = (state: "up" | "slow" | "down", checkedAt = new Date(at).toISOString()): Statuses[string] => ({
+    slug: state,
+    state,
+    ms: state === "down" ? null : 100,
+    checkedAt,
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    process.env.STATUS_SAMPLE_DATA = "1";
+  });
+
+  it("asks for a new round only once the last one is over five minutes old", () => {
+    const s = { a: one("up") };
+    expect(isStale(s, at + STATUS_TTL_MS)).toBe(false);
+    expect(isStale(s, at + STATUS_TTL_MS + 1)).toBe(true);
+    expect(isStale({}, at)).toBe(false);
+  });
+
+  it("lets the CDN keep a round only until it is five minutes old", () => {
+    const s = { a: one("up"), b: one("up", new Date(at + 2000).toISOString()) };
+    expect(secondsLeft(s, at)).toBe(300);
+    expect(secondsLeft(s, at + 240_000)).toBe(60);
+    expect(secondsLeft(s, at + 900_000)).toBe(1);
+  });
+
+  it("counts slow sites as up, and shows the date with the time", () => {
+    expect(countUp({ a: one("up"), b: one("slow"), c: one("down") })).toEqual({ up: 2, total: 3 });
+    expect(checkedLabel("2026-12-24T04:08:59.000Z")).toBe("Dec 24, 04:08 UTC");
+  });
+
+  it("tries a failed check once more before calling a site down", async () => {
+    const flaky = vi.fn().mockRejectedValueOnce(new Error("timeout")).mockResolvedValue(new Response("ok"));
+    vi.stubGlobal("fetch", flaky);
+    expect((await check("a", "https://a.example")).state).toBe("up");
+    expect(flaky).toHaveBeenCalledTimes(2);
+
+    const gone = vi.fn().mockImplementation(async () => new Response("", { status: 404 }));
+    vi.stubGlobal("fetch", gone);
+    expect(await check("b", "https://b.example")).toMatchObject({ state: "down", ms: null });
+    expect(gone).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps the better of two answers when the first one is slow", async () => {
+    const clock = vi.spyOn(performance, "now");
+    [0, 4000, 4000, 4120].forEach((t) => clock.mockReturnValueOnce(t));
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(async () => new Response("ok")));
+    expect(await check("a", "https://a.example")).toMatchObject({ state: "up", ms: 120 });
+    clock.mockRestore();
+  });
+
+  it("shares one round between requests for five minutes", async () => {
+    delete process.env.STATUS_SAMPLE_DATA;
+    const site = vi.fn().mockImplementation(async () => new Response("ok"));
+    vi.stubGlobal("fetch", site);
+    await Promise.all([getFreshStatuses(at), getFreshStatuses(at + 1000)]);
+    await getFreshStatuses(at + STATUS_TTL_MS - 1);
+    expect(site).toHaveBeenCalledTimes(projects.length);
+    await getFreshStatuses(at + STATUS_TTL_MS);
+    expect(site).toHaveBeenCalledTimes(projects.length * 2);
   });
 });
 
@@ -101,7 +185,7 @@ describe("navigation", () => {
   it("lists every section once, with the skyline included", () => {
     const ids = SECTIONS.map((s) => s.id);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(ids).toEqual(["fullstack", "skyline", "experience", "projects", "clients", "about", "contact"]);
+    expect(ids).toEqual(["fullstack", "skyline", "experience", "projects", "clients", "opensource", "about", "contact"]);
   });
 });
 
@@ -120,8 +204,19 @@ describe("contact message", () => {
     expect(["not-an-email", "a@b", "a b@c.com", "@c.com", "a@.com "].some(looksLikeEmail)).toBe(false);
   });
 
-  it("keeps the longest allowed message inside what mail apps accept in a link", () => {
-    expect(mailto("me@example.com", block, 123456, "0000" + "a".repeat(60)).length).toBeLessThan(2000);
+  it("never offers a mail link that is too long to open", () => {
+    const hash = "0000" + "a".repeat(60);
+    const link = (message: string) => mailLink("me@example.com", { ...block, message }, 123456, hash);
+    expect(link("Hello, we have a role for you.").complete).toBe(true);
+    expect(link("Hello, we have a role for you.").href).toContain("&body=Hello");
+    // Spaces and other alphabets grow inside a link, so the length of the text says little.
+    for (const text of ["I like it. ".repeat(136), "سلام ".repeat(100)]) {
+      expect(text.length).toBeLessThanOrEqual(MESSAGE_MAX);
+      const { href, complete } = link(text);
+      expect(complete).toBe(false);
+      expect(href).toBe("mailto:me@example.com?subject=Message%20from%20Ayesha");
+    }
+    for (let n = 0; n <= MESSAGE_MAX; n += 50) expect(link("a b".repeat(n / 3)).href.length).toBeLessThanOrEqual(MAILTO_MAX);
   });
 
   it("offers the same email as plain text", () => {

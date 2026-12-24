@@ -1,3 +1,5 @@
+import { projects } from "./projects";
+
 /**
  * The career chain, oldest first. Each entry becomes a block that is mined
  * (proof of work, see src/lib/chain.ts) when the site is built, so every
@@ -146,17 +148,19 @@ export const chainData: BlockData[] = [
   {
     id: "builds",
     kind: "build",
-    title: "Seven products, shipped",
+    title: `${projects.length} products, shipped`,
     org: "Own work",
     start: "2025-11",
     end: "2026-11",
     place: "github.com/Shahryartariq",
-    summary: "Each one live, tested and open source.",
+    summary: "Each one live, tested and public on GitHub.",
     txs: [
       { title: "Satscope", detail: "Bitcoin wallet checkup with one-click PSBT fixes.", href: "https://satscope.vercel.app" },
       { title: "Authforge", detail: "Production auth starter for Next.js.", href: "https://getauthforge.vercel.app" },
       { title: "Hashwire and Tensorwire", detail: "Crypto and AI news, grouped by network and lab.", href: "https://tensorwire.vercel.app" },
-      { title: "Playpace, Plainplay, Skycast, TidyText", detail: "Small tools people use every day.", href: "https://getplaypace.vercel.app" },
+      { title: "Bitebox", detail: "Recipes with an AI kitchen helper.", href: "https://bitebox-recipes.vercel.app" },
+      { title: "Zaproom and Whisperbox", detail: "Video rooms and anonymous answers, live and with no sign-up.", href: "https://zaproom.vercel.app" },
+      { title: "Listzero, Playpace, Plainplay, Skycast, TidyText and Luckbox", detail: "Everyday tools and a set of small games.", href: "https://listzero.vercel.app" },
     ],
   },
   {

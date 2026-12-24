@@ -1,13 +1,8 @@
 import { unstable_cache } from "next/cache";
 import { projects } from "@/data/projects";
+import { STATUS_TTL_MS, type SiteStatus, type Statuses } from "./status-shared";
 
-export type SiteStatus = {
-  slug: string;
-  state: "up" | "slow" | "down";
-  /** Response time in ms, or null when the site didn't answer. */
-  ms: number | null;
-  checkedAt: string;
-};
+export type { SiteStatus, Statuses };
 
 const TIMEOUT_MS = 6000;
 const SLOW_MS = 2500;
@@ -27,10 +22,8 @@ export function classify(ok: boolean, ms: number | null): SiteStatus["state"] {
   return ms > SLOW_MS ? "slow" : "up";
 }
 
-async function check(slug: string, url: string): Promise<SiteStatus> {
+async function attempt(url: string): Promise<{ ok: boolean; ms: number | null }> {
   const started = performance.now();
-  let ok = false;
-  let ms: number | null = null;
   try {
     const res = await fetch(url, {
       method: "GET",
@@ -39,11 +32,26 @@ async function check(slug: string, url: string): Promise<SiteStatus> {
       signal: AbortSignal.timeout(TIMEOUT_MS),
       headers: { "user-agent": "shehryartariq.me status check" },
     });
-    ms = Math.round(performance.now() - started);
-    ok = reachable(res.status);
+    const ms = Math.round(performance.now() - started);
+    // Only the status line matters, so don't download the page.
+    void res.body?.cancel().catch(() => {});
+    return { ok: reachable(res.status), ms };
   } catch {
-    ok = false;
+    return { ok: false, ms: null };
   }
+}
+
+/**
+ * A cold start, or this server being busy, can make one check slow or fail on a site that
+ * is fine. So a check that isn't "up" is done once more, and the better answer counts.
+ */
+export async function check(slug: string, url: string): Promise<SiteStatus> {
+  let best = await attempt(url);
+  if (classify(best.ok, best.ms) !== "up") {
+    const again = await attempt(url);
+    if (again.ok && (!best.ok || again.ms! < best.ms!)) best = again;
+  }
+  const { ok, ms } = best;
   return { slug, state: classify(ok, ms), ms: ok ? ms : null, checkedAt: new Date().toISOString() };
 }
 
@@ -58,13 +66,24 @@ function sample(): SiteStatus[] {
   }));
 }
 
-const checkAll = unstable_cache(
-  async () => Promise.all(projects.map((p) => check(p.slug, p.url))),
-  ["site-status-v1"],
-  { revalidate: 300 },
-);
+const round = () => Promise.all(projects.map((p) => check(p.slug, p.url)));
+const bySlug = (list: SiteStatus[]): Statuses => Object.fromEntries(list.map((s) => [s.slug, s]));
 
-export async function getStatuses(): Promise<Record<string, SiteStatus>> {
-  const list = process.env.STATUS_SAMPLE_DATA === "1" ? sample() : await checkAll();
-  return Object.fromEntries(list.map((s) => [s.slug, s]));
+const cachedRound = unstable_cache(round, ["site-status-v2"], { revalidate: STATUS_TTL_MS / 1000 });
+
+/** For rendering the page: quick, but may be the last saved round. */
+export async function getStatuses(): Promise<Statuses> {
+  return bySlug(process.env.STATUS_SAMPLE_DATA === "1" ? sample() : await cachedRound());
+}
+
+let latest: { at: number; list: Promise<SiteStatus[]> } | undefined;
+
+/**
+ * For /api/status: never older than five minutes. Requests in that window share one
+ * round, so calling the address again and again doesn't send more traffic to the projects.
+ */
+export async function getFreshStatuses(now = Date.now()): Promise<Statuses> {
+  if (process.env.STATUS_SAMPLE_DATA === "1") return bySlug(sample());
+  if (!latest || now - latest.at >= STATUS_TTL_MS) latest = { at: now, list: round() };
+  return bySlug(await latest.list);
 }

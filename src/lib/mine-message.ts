@@ -24,8 +24,14 @@ export type MinerOut =
   | { type: "progress"; nonce: number; rate: number; hash: string }
   | { type: "found"; nonce: number; hash: string; ms: number };
 
-/** Longest message the form accepts. Keeps the mailto link short enough for desktop mail apps. */
+/** Longest message the form accepts. */
 export const MESSAGE_MAX = 1500;
+
+/**
+ * Longest mailto link to offer. Windows drops longer ones without saying so, and
+ * a message grows when it goes into a link: a space takes 3 characters, an Urdu letter 6.
+ */
+export const MAILTO_MAX = 2000;
 
 /** Loose check for an optional reply address: something@something.tld, no spaces. */
 export function looksLikeEmail(value: string): boolean {
@@ -54,6 +60,21 @@ export function bodyFor(m: MessageBlock, nonce: number, hash: string): string {
 
 export function mailto(to: string, m: MessageBlock, nonce: number, hash: string): string {
   return `mailto:${to}?subject=${encodeURIComponent(subjectFor(m))}&body=${encodeURIComponent(bodyFor(m, nonce, hash))}`;
+}
+
+/**
+ * The link for the send button. When the message doesn't fit in a link, `complete` is
+ * false and the link opens an email with only the subject, ready for the copied text.
+ */
+export function mailLink(
+  to: string,
+  m: MessageBlock,
+  nonce: number,
+  hash: string,
+): { href: string; complete: boolean } {
+  const href = mailto(to, m, nonce, hash);
+  if (href.length <= MAILTO_MAX) return { href, complete: true };
+  return { href: `mailto:${to}?subject=${encodeURIComponent(subjectFor(m))}`, complete: false };
 }
 
 /** The same email as plain text, for visitors whose browser has no mail app to open. */

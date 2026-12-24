@@ -12,7 +12,9 @@ test.describe("home", () => {
     await expect(page.locator(".hero-now")).toContainText("Full Stack Developer at VisionTech");
     await expect(page.getByRole("tab")).toHaveCount(8);
     await expect(page.getByTestId("pending-block")).toHaveCount(0);
-    await expect(page.locator("[data-testid^=status-]")).toHaveCount(8);
+    await expect(page.locator("[data-testid^=status-]")).toHaveCount(13);
+    await expect(page.locator("#projects .section-note")).toContainText("13 products I designed");
+    await expect(page.locator(".hero-now")).toContainText("All 13 of my projects are live right now.");
     await expect(page.getByRole("link", { name: "shahryartariq57@gmail.com" })).toHaveAttribute(
       "href",
       "mailto:shahryartariq57@gmail.com",
@@ -75,6 +77,104 @@ test.describe("home", () => {
     await expect(done.getByRole("button", { name: /Copied|Copy the message instead/ })).toBeVisible();
     await done.getByRole("button", { name: "Write another" }).click();
     await expect(page.getByRole("button", { name: "Do the work and send" })).toBeVisible();
+  });
+
+  test("a message too long for a mail link is copied instead of lost", async ({ page, context }) => {
+    test.setTimeout(90_000);
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.goto("/");
+    const message = "We have a role for you. ".repeat(60).trim();
+    await page.getByLabel("Your name").fill("Ayesha");
+    await page.getByLabel("Message", { exact: true }).fill(message);
+    await page.getByRole("button", { name: "Do the work and send" }).click();
+    const done = page.getByTestId("mined");
+    await expect(done).toContainText("too long for a mail link", { timeout: 60_000 });
+    await expect(done.getByRole("link", { name: "Send it by email" })).toHaveCount(0);
+    await expect(done.getByRole("link", { name: "Open an email to paste into" })).toHaveAttribute(
+      "href",
+      "mailto:shahryartariq57@gmail.com?subject=Message%20from%20Ayesha",
+    );
+    await done.getByRole("button", { name: "Copy the message" }).click();
+    await expect(done.getByRole("button", { name: "Copied" })).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(message);
+  });
+
+  test("keyboard focus follows the contact form through every step", async ({ page }) => {
+    test.setTimeout(90_000);
+    // A worker that never finishes, so the "working" step stays on screen.
+    await page.addInitScript(() => {
+      const Real = window.Worker;
+      let stuck = true;
+      Object.assign(window, { release: () => (stuck = false) });
+      window.Worker = class extends Real {
+        postMessage(message: unknown, ...rest: unknown[]) {
+          if (stuck && message && typeof message === "object" && "block" in message) return;
+          (super.postMessage as (...args: unknown[]) => void)(message, ...rest);
+        }
+      };
+    });
+    await page.goto("/");
+    await page.getByLabel("Your name").fill("Ayesha");
+    await page.getByLabel("Message", { exact: true }).fill("Hello");
+    const send = page.getByRole("button", { name: "Do the work and send" });
+    await send.press("Enter");
+    await expect(page.getByRole("group", { name: "Working on the proof" })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("button", { name: "Stop" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    // Stopping keeps what was typed.
+    await expect(send).toBeFocused();
+    await expect(page.getByLabel("Message", { exact: true })).toHaveValue("Hello");
+    await page.evaluate(() => (window as unknown as { release(): void }).release());
+    await send.press("Enter");
+    await expect(page.getByTestId("mined")).toBeFocused({ timeout: 60_000 });
+    await page.getByRole("button", { name: "Write another" }).press("Enter");
+    await expect(page.getByLabel("Your name")).toBeFocused();
+  });
+
+  test("replaces an old project status when someone arrives", async ({ page }) => {
+    // The page is built with sample checks from Nov 11, so it has to ask for new ones.
+    await page.route("**/api/status", async (route) => {
+      const sites = await (await route.fetch()).json();
+      for (const s of Object.values<{ checkedAt: string }>(sites)) s.checkedAt = new Date().toISOString();
+      sites.skycast = { ...sites.skycast, state: "down", ms: null };
+      await route.fulfill({ json: sites });
+    });
+    await page.goto("/");
+    await expect(page.getByTestId("status-skycast")).toHaveText("Not responding");
+    await expect(page.locator(".status-line")).toContainText("12 of 13 up");
+    await expect(page.locator(".status-line")).not.toContainText("Nov 11");
+    await expect(page.locator(".hero-now")).toContainText("12 of my 13 projects are live right now.");
+  });
+
+  test("keeps the saved status, with its date, when a new check isn't possible", async ({ page }) => {
+    await page.route("**/api/status", (route) => route.abort());
+    await page.goto("/");
+    await expect(page.locator(".status-line")).toHaveText(/13 of 13 up\s*Last checked Nov 11, 07:00 UTC/);
+  });
+
+  test("tapping a building on a phone shows its day", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "a mouse hovers instead");
+    await page.goto("/");
+    const canvas = page.locator(".skyline-canvas");
+    await canvas.scrollIntoViewIfNeeded();
+    await expect(page.locator(".skyline")).toHaveAttribute("data-ready", "true", { timeout: 15_000 });
+    await expect(page.locator(".skyline-bar .hint-coarse")).toBeVisible();
+    await expect(page.locator(".skyline-bar .hint-coarse")).toContainText("Tap a building");
+    await expect(async () => {
+      for (const fx of [0.9, 0.8, 0.7, 0.6, 0.5]) {
+        const box = (await canvas.boundingBox())!;
+        await page.touchscreen.tap(box.x + box.width * fx, box.y + box.height * 0.55);
+        await page.waitForTimeout(200);
+        if (await page.locator(".skyline-tip").count()) break;
+      }
+      await expect(page.locator(".skyline-tip")).toContainText(/contribution/);
+    }).toPass({ timeout: 15_000 });
+    // It stays after the finger is lifted, and inside the screen.
+    await page.waitForTimeout(400);
+    const tip = (await page.locator(".skyline-tip").boundingBox())!;
+    expect(tip.x).toBeGreaterThanOrEqual(0);
+    expect(tip.x + tip.width).toBeLessThanOrEqual(page.viewportSize()!.width);
   });
 
   test("has no internal links to client systems", async ({ page }) => {
@@ -182,20 +282,31 @@ test.describe("home", () => {
     await expect(cards.first().getByRole("heading")).toHaveText("tailwind-merge");
     await expect(cards.first()).toContainText("merged");
     const links = cards.first().getByRole("link");
-    await expect(links).toHaveCount(3);
-    for (const [i, number] of [777, 783, 784].entries()) {
+    await expect(links).toHaveCount(4);
+    await expect(links.nth(3)).toContainText("Pull request #818, in review");
+    for (const [i, number] of [777, 783, 784, 818].entries()) {
       await expect(links.nth(i)).toHaveAttribute("href", `https://github.com/dcastil/tailwind-merge/pull/${number}`);
     }
+    // Work with one merged and one open pull request says both.
+    await expect(page.locator("article", { has: page.getByRole("heading", { name: "launder" }) })).toContainText(
+      "ApostropheCMS, 1 merged, 1 in review",
+    );
   });
 
-  test("does not scroll sideways", async ({ page }) => {
+  test("does not scroll sideways at any common width", async ({ page }) => {
     await page.goto("/");
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-    expect(overflow).toBeLessThanOrEqual(0);
+    // Phones, both ways round a tablet, and each side of the point where the menu appears.
+    for (const width of [320, 390, 768, 820, 1000, 1001, 1024, 1366]) {
+      await page.setViewportSize({ width, height: 860 });
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(overflow, `at ${width}px`).toBeLessThanOrEqual(0);
+    }
   });
 
   for (const scheme of ["dark", "light"] as const) {
     test(`passes axe in ${scheme} mode`, async ({ page }) => {
+      // The scan reads every element on a long page, so it needs longer when tests share the processor.
+      test.slow();
       await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
       await page.goto("/");
       await page.getByRole("tab", { name: /AmeeqCode/ }).click();
@@ -223,6 +334,24 @@ test.describe("command palette", () => {
     await expect(page.locator("#clients")).toBeFocused();
     await page.keyboard.press("Tab");
     expect(await page.evaluate(() => document.activeElement?.closest("section")?.id)).toBe("clients");
+  });
+
+  test("keeps the selected result in view with the arrow keys", async ({ page }) => {
+    await page.goto("/");
+    await page.keyboard.press("Control+k");
+    const selected = page.locator(".palette [aria-selected=true]");
+    const visible = () =>
+      selected.evaluate((o) => {
+        const a = o.getBoundingClientRect();
+        const list = o.parentElement!.getBoundingClientRect();
+        return a.top >= list.top - 1 && a.bottom <= list.bottom + 1;
+      });
+    for (let i = 0; i < 25; i++) await page.keyboard.press("ArrowDown");
+    expect(await visible()).toBe(true);
+    for (let i = 0; i < 26; i++) await page.keyboard.press("ArrowUp");
+    // Up from the first result goes round to the last.
+    await expect(selected).toHaveText(/Match my device/);
+    expect(await visible()).toBe(true);
   });
 
   test("finds the skyline by what it shows", async ({ page }) => {
@@ -266,6 +395,21 @@ test("theme button cycles light, dark, device", async ({ page }) => {
   await expect(page.locator("html")).not.toHaveAttribute("data-theme", /.+/);
 });
 
+test("the browser bar takes the colour of the chosen theme", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/");
+  const colours = () =>
+    page.locator('meta[name="theme-color"]').evaluateAll((m) => [...new Set(m.map((x) => x.getAttribute("content")))]);
+  await page.getByRole("button", { name: /Change theme/ }).click();
+  expect(await colours()).toEqual(["#edf1f6"]);
+  await page.reload();
+  await expect.poll(colours).toEqual(["#edf1f6"]);
+  await page.getByRole("button", { name: /Change theme/ }).click();
+  expect(await colours()).toEqual(["#0a1a2f"]);
+  await page.getByRole("button", { name: /Change theme/ }).click();
+  expect((await colours()).sort()).toEqual(["#0a1a2f", "#edf1f6"]);
+});
+
 test("unknown pages show the 404 with working ways back", async ({ page, isMobile }) => {
   const res = await page.goto("/nope");
   expect(res?.status()).toBe(404);
@@ -278,7 +422,7 @@ test("unknown pages show the 404 with working ways back", async ({ page, isMobil
   await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
   // Header links lead back to the home page's sections, and there is no dead search button.
   const hrefs = await page.locator("header a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
-  expect(hrefs).toEqual(["/", "/#fullstack", "/#skyline", "/#experience", "/#projects", "/#clients", "/#about", "/#contact"]);
+  expect(hrefs).toEqual(["/", "/#fullstack", "/#skyline", "/#experience", "/#projects", "/#clients", "/#opensource", "/#about", "/#contact"]);
   await expect(page.getByRole("button", { name: /Jump to/ })).toHaveCount(0);
   if (!isMobile) {
     await page.getByRole("link", { name: "Projects", exact: true }).click();
@@ -358,6 +502,9 @@ test("serves SEO files and security headers", async ({ request }) => {
   expect(home.headers()["strict-transport-security"]).toContain("max-age=63072000");
   expect(home.headers()["permissions-policy"]).not.toContain("interest-cohort");
   expect(home.headers()["x-powered-by"]).toBeUndefined();
+  const status = await request.get("/api/status");
+  expect(Object.keys(await status.json())).toHaveLength(13);
+  expect(status.headers()["cache-control"]).toMatch(/s-maxage=\d+$/);
   const sec = await request.get("/.well-known/security.txt");
   expect(sec.ok()).toBe(true);
   const secText = await sec.text();
@@ -370,7 +517,7 @@ test("serves SEO files and security headers", async ({ request }) => {
   expect(html).toContain('"@type":"Person"');
   expect(html).toContain('"@type":"ProfilePage"');
   expect(html).toContain('<meta name="robots" content="index, follow"');
-  expect(html).toMatch(/<meta name="description" content="[^"]*AI, blockchain and security[^"]*8 live projects\."/);
+  expect(html).toMatch(/<meta name="description" content="[^"]*AI, blockchain and security[^"]*13 live projects\."/);
   const description = html.match(/<meta name="description" content="([^"]*)"/)![1];
   expect(description.length).toBeLessThanOrEqual(160);
   // Structured data: a stable modified date, and the script can't be closed from inside.

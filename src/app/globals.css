@@ -235,6 +235,7 @@ button {
   font-size: 0.9375rem;
   color: var(--dim);
   text-decoration: none;
+  white-space: nowrap;
 }
 
 .nav a:hover {
@@ -285,10 +286,24 @@ kbd {
   color: var(--dim);
 }
 
-@media (max-width: 760px) {
+/* Eight links only just fit a small laptop or a tablet on its side. */
+@media (max-width: 1120px) {
+  .nav {
+    margin-left: 0.5rem;
+  }
+  .nav a {
+    padding-inline: 0.45rem;
+  }
+}
+
+/* Below this they don't fit at all. "Jump to" lists the same sections. */
+@media (max-width: 1000px) {
   .nav {
     display: none;
   }
+}
+
+@media (max-width: 760px) {
   .search-btn kbd {
     display: none;
   }
@@ -1365,7 +1380,8 @@ div.slot-btn {
 
 .links {
   display: flex;
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
   font-weight: 600;
   font-size: 0.9375rem;
 }
@@ -1391,6 +1407,7 @@ div.slot-btn {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 0.35rem 1rem;
+  align-content: start;
   padding-block: 1.25rem;
   border-top: 1px solid var(--rule);
 }
@@ -1774,8 +1791,13 @@ div.slot-btn {
   font-size: 0.875rem;
 }
 
-.miner-done:focus {
+.miner-done:focus,
+.miner-live:focus {
   outline: none;
+}
+
+.miner-long {
+  margin-top: 1rem;
 }
 
 /* Footer links were 19px tall: too small a target on phones. */

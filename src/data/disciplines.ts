@@ -28,8 +28,9 @@ export const disciplines: Discipline[] = [
     title: "Full-stack",
     line: "Products from database to deploy: the API, the interface, the tests and the pipeline that ships them.",
     proof: [
-      { text: "Authforge: auth with passkeys, 2FA and an admin panel, 33 browser tests in CI", href: "https://getauthforge.vercel.app" },
+      { text: "Authforge: auth with passkeys, 2FA and an admin panel, 65 browser tests in CI", href: "https://getauthforge.vercel.app" },
       { text: "Playpace: a YouTube playlist calculator in 12 languages", href: "https://getplaypace.vercel.app" },
+      { text: "Zaproom: video, voice and text rooms over WebRTC, with no sign-up", href: "https://zaproom.vercel.app" },
       { text: "LC Management: trade-finance documents as PDFs, in Rust (Actix) and PostgreSQL" },
       { text: "A Next.js multi-zone monorepo at Devsinc, shared by several teams" },
     ],
@@ -42,10 +43,11 @@ export const disciplines: Discipline[] = [
     line: "Putting models to work in real products, and making sure the output can be trusted.",
     proof: [
       { text: "Tensorwire: AI news from labs, press and builders, with repeat stories grouped", href: "https://tensorwire.vercel.app" },
-      { text: "TidyText: grammar fixes and paraphrasing that run in the browser with Transformers.js", href: "https://tidytext.vercel.app" },
+      { text: "Bitebox: a kitchen helper that streams answers from Gemini and treats recipe text as untrusted", href: "https://bitebox-recipes.vercel.app" },
+      { text: "TidyText: paraphrasing with a model that runs on your own device, through Transformers.js", href: "https://tidytext.vercel.app" },
       { text: "MS thesis: smart contracts to secure federated learning" },
     ],
-    tools: ["Transformers.js", "Federated learning", "Python"],
+    tools: ["Vercel AI SDK", "Gemini", "Transformers.js", "Federated learning", "Python"],
   },
   {
     id: "blockchain",
@@ -68,6 +70,7 @@ export const disciplines: Discipline[] = [
     proof: [
       { text: "Access control lists and PII protection for the Shariyah Review Bureau platform", href: "https://shariyah.net/" },
       { text: "Authforge: breached-password checks, rate limits and instant session revocation", href: "https://getauthforge.vercel.app" },
+      { text: "Whisperbox: Firestore security rules with their own tests", href: "https://getwhisperbox.vercel.app" },
       { text: "Strict content security policies and HSTS on every site I ship" },
       { text: "Member of the FAST Cyber Security Society" },
     ],

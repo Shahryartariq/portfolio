@@ -36,6 +36,8 @@ export function Stage3D({ shape, label }: { shape: ShapeId; label: string }) {
     const el = host.current;
     if (!el) return;
     let disposed = false;
+    let inView = true;
+    const showing = () => driver.current?.send({ type: "visible", visible: inView && !document.hidden });
     const canvas = document.createElement("canvas");
     canvas.setAttribute("aria-hidden", "true");
     el.appendChild(canvas);
@@ -51,6 +53,12 @@ export function Stage3D({ shape, label }: { shape: ShapeId; label: string }) {
 
     const start = async () => {
       if (disposed) return;
+      await connect();
+      // It may have been scrolled away while this was loading.
+      showing();
+    };
+
+    const connect = async () => {
       if ("transferControlToOffscreen" in canvas && typeof Worker === "function") {
         const offscreen = canvas.transferControlToOffscreen();
         const worker = new Worker(new URL("../lib/stage.worker.ts", import.meta.url), { type: "module" });
@@ -105,7 +113,10 @@ export function Stage3D({ shape, label }: { shape: ShapeId; label: string }) {
       }),
     );
     ro.observe(el);
-    const io = new IntersectionObserver(([e]) => driver.current?.send({ type: "visible", visible: e.isIntersecting }));
+    const io = new IntersectionObserver((entries) => {
+      inView = entries[entries.length - 1].isIntersecting;
+      showing();
+    });
     io.observe(el);
     const onPointer = (e: PointerEvent) =>
       driver.current?.send({
@@ -153,8 +164,7 @@ export function Stage3D({ shape, label }: { shape: ShapeId; label: string }) {
     el.addEventListener("pointercancel", onUp);
     el.addEventListener("pointerleave", onLeave);
 
-    const onVisibility = () => driver.current?.send({ type: "visible", visible: !document.hidden });
-    document.addEventListener("visibilitychange", onVisibility);
+    document.addEventListener("visibilitychange", showing);
     const onTheme = () => driver.current?.send({ type: "theme", light: isLight() });
     const scheme = window.matchMedia("(prefers-color-scheme: light)");
     window.addEventListener("portfolio:theme", onTheme);
@@ -172,7 +182,7 @@ export function Stage3D({ shape, label }: { shape: ShapeId; label: string }) {
       el.removeEventListener("pointerup", onUp);
       el.removeEventListener("pointercancel", onUp);
       el.removeEventListener("pointerleave", onLeave);
-      document.removeEventListener("visibilitychange", onVisibility);
+      document.removeEventListener("visibilitychange", showing);
       window.removeEventListener("portfolio:theme", onTheme);
       scheme.removeEventListener("change", onTheme);
       driver.current?.dispose();

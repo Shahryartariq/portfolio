@@ -11,6 +11,17 @@ const LABEL: Record<Theme, string> = {
   dark: "Theme: dark",
 };
 
+/** Page background per theme. Keep in step with --night in globals.css and the viewport in layout.tsx. */
+export const THEME_COLOR = { dark: "#0a1a2f", light: "#edf1f6" } as const;
+
+/** Phones colour the browser bar from these tags, which on their own only follow the device. */
+function paintBrowserBar(theme: Theme) {
+  document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((m) => {
+    const device = m.media.includes("light") ? "light" : "dark";
+    m.content = THEME_COLOR[theme === "system" ? device : theme];
+  });
+}
+
 export function applyTheme(theme: Theme) {
   const root = document.documentElement;
   if (theme === "system") delete root.dataset.theme;
@@ -19,6 +30,7 @@ export function applyTheme(theme: Theme) {
     if (theme === "system") localStorage.removeItem(KEY);
     else localStorage.setItem(KEY, theme);
   } catch {}
+  paintBrowserBar(theme);
   window.dispatchEvent(new CustomEvent("portfolio:theme", { detail: theme }));
 }
 
@@ -38,8 +50,10 @@ function subscribe(onChange: () => void) {
 export function ThemeToggle() {
   const theme = useSyncExternalStore<Theme>(subscribe, readTheme, () => "system");
 
+  // A saved theme is applied before first paint, but the browser bar still needs it.
   // Another tab changed the theme: apply it here too.
   useEffect(() => {
+    paintBrowserBar(readTheme());
     const onStorage = (e: StorageEvent) => {
       if (e.key === KEY) applyTheme(readTheme());
     };
