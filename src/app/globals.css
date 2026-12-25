@@ -2360,6 +2360,9 @@ div.slot-btn {
 }
 
 @media (max-width: 860px) {
+  .pile {
+    min-height: clamp(41rem, 100svh - 4rem, 64rem);
+  }
   .pull {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto;

@@ -247,7 +247,7 @@ export function createPile(
       if (w.in) Composite.remove(engine.world, w.body);
       w.body = makeBody(w);
       Body.setPosition(w.body, { x, y });
-      Body.setAngle(w.body, (Math.random() - 0.5) * (W < 700 ? 0.16 : 0.36));
+      Body.setAngle(w.body, (Math.random() - 0.5) * (W < 700 ? 0.08 : 0.36));
       Body.setVelocity(w.body, { x: (Math.random() - 0.5) * 3, y: 6 });
       Body.setAngularVelocity(w.body, (Math.random() - 0.5) * 0.03);
       Composite.add(engine.world, w.body);
@@ -276,7 +276,7 @@ export function createPile(
     renderer.setSize(W, H, false);
     // As big as fits: enough letters to fill the stage, but the longest name on one line.
     const inked = words.reduce((n, x) => n + x.width * 0.7, 0);
-    em = Math.min(Math.sqrt((FILL * W * Math.max(H * 0.5, H - o.head)) / inked), (W * 0.84) / Math.max(...words.map((x) => x.width)));
+    em = Math.min(Math.sqrt((FILL * W * Math.max(H * 0.5, H - o.head)) / inked), (W * (W < 700 ? 0.8 : 0.84)) / Math.max(...words.map((x) => x.width)));
     wall.scale.set(W * 3, H * 3, 1);
     wall.position.set(W / 2, -H / 2, -em * 0.62);
     key.position.set(W * 0.5 - H * 0.45, H * 0.75, H * 1.1);
@@ -393,10 +393,12 @@ export function createPile(
   const step = () => {
     for (const w of words) {
       if (!w.in || w.body.isStatic || w.body.isSleeping || grab?.bodyB === w.body) continue;
-      // Turn gently the right way up, so that a name can be read wherever it lands.
+      // Turn gently the right way up, so that a name can be read wherever it lands. On a
+      // phone a name is almost as wide as the stage and would stay wedged on end, so harder.
       const off = Math.atan2(Math.sin(w.body.angle), Math.cos(w.body.angle));
-      if (Math.abs(off) > 0.5 && w.body.speed > 1.2) {
-        Body.setAngularVelocity(w.body, w.body.angularVelocity - off * 0.0022);
+      const narrow = W < 700;
+      if (Math.abs(off) > (narrow ? 0.4 : 0.5) && (narrow || w.body.speed > 1.2)) {
+        Body.setAngularVelocity(w.body, w.body.angularVelocity - off * (narrow ? 0.006 : 0.0022));
       }
     }
     // Two half steps, so that fast names don't sink into each other.

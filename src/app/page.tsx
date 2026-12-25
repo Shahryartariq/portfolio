@@ -395,8 +395,8 @@ export default async function Home() {
               <p className="section-note">
                 {pulls.length} pull requests to other people&rsquo;s projects: {statusText({ pulls })}.{" "}
                 <span className="js-only">
-                  Solid names are merged, hollow ones are in review. Throw them around, or pick one to play with the
-                  bug and my fix.
+                  Solid names are merged, hollow ones aren&rsquo;t yet. Throw them around, or pick one to see the bug and
+                  my fix.
                 </span>
               </p>
             </div>
