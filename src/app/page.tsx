@@ -11,7 +11,7 @@ import { StatusBadge, StatusProvider, StatusSentence, StatusSummary } from "@/co
 import { MineMessage } from "@/components/MineMessage";
 import { OpenSource } from "@/components/OpenSource";
 import { clients } from "@/data/clients";
-import { contributions, statusText } from "@/data/opensource";
+import { contributions } from "@/data/opensource";
 import { AREA_LABEL } from "@/data/disciplines";
 import { projects, type Project } from "@/data/projects";
 import { about, profile } from "@/data/profile";
@@ -58,7 +58,6 @@ export default async function Home() {
   const [statuses, calendar] = await Promise.all([getStatuses(), getCalendar()]);
   const gh = calendarStats(calendar.days);
   const tip = blocks[blocks.length - 1];
-  const pulls = contributions.flatMap((c) => c.pulls);
   const featured = projects.filter((p) => p.featured);
   const rest = projects.filter((p) => !p.featured);
 
@@ -386,21 +385,8 @@ export default async function Home() {
           </div>
         </section>
 
-        <section className="section section-pile" id="opensource" aria-labelledby="opensource-title">
-          <OpenSource>
-            <div className="wrap section-head">
-              <h2 className="section-title" id="opensource-title">
-                Open source
-              </h2>
-              <p className="section-note">
-                {pulls.length} pull requests to other people&rsquo;s projects: {statusText({ pulls })}.{" "}
-                <span className="js-only">
-                  Solid names are merged, hollow ones aren&rsquo;t yet. Throw them around, or pick one to see the bug and
-                  my fix.
-                </span>
-              </p>
-            </div>
-          </OpenSource>
+        <section className="section" id="opensource" aria-labelledby="opensource-title">
+          <OpenSource />
         </section>
 
         <section className="section" id="about" aria-labelledby="about-title">

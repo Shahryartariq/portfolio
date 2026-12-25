@@ -1,164 +1,28 @@
 /**
- * What each pull request in opensource.ts changed, as a before and after that a
- * visitor can play with.
+ * What the two large before and after panels of the open source section show.
  *
- * Nothing here is made up. The outputs were recorded by running each project's
- * code at the commit before the pull request and at the pull request itself. Two
- * exceptions: the Ant Design rows are the documentation text itself, and the Better
- * Auth behaviour is as its pull request describes it. Record again when a pull
- * request changes in review.
+ * Nothing here is made up. The Material UI results were recorded by running its code
+ * at the commit before the pull request and at the pull request itself. The Ant Design
+ * rows are the documentation text.
  */
-export type PullDemo = {
-  /** The class, prop or call it is about: the label on its name in the pile. */
-  title: string;
-  /** What you see without the fix, and with it. */
-  bug: string;
-  fix: string;
-};
-
-export const pullDemos: Record<number, PullDemo> = {
-  777: {
-    title: "translate-none",
-    bug: "twMerge kept both classes, and translate-none wins in the browser. Move the slider: the box is stuck.",
-    fix: "translate-none is dropped, so the box goes where the slider says.",
-  },
-  783: {
-    title: "scale-none",
-    bug: "Both classes stayed, and scale-none wins in the browser. Move the slider: the box keeps its width.",
-    fix: "scale-none is dropped, so the box stretches with the slider.",
-  },
-  784: {
-    title: "line-clamp",
-    bug: "overflow-y-auto stayed next to line-clamp-2, so text that should stop after two lines still scrolls.",
-    fix: "overflow-y-auto is dropped. The text stops after two lines and stays put.",
-  },
-  818: {
-    title: "decoration-clone",
-    bug: "decoration-clone was read as an underline colour, so it pushed the real colour out. Pick one: nothing happens.",
-    fix: "Both classes stay, and the underline takes the colour you pick.",
-  },
-  5782: {
-    title: "transformTags",
-    bug: "The first link has no address, so it is renamed to span and removed. Its new name then closed the next link.",
-    fix: "Each closing tag uses only its own name, so the link closes as a link.",
-  },
-  49965: {
-    title: "alpha()",
-    bug: "The numbers after the first space were lost. Browsers reject the result, so there is no colour to show.",
-    fix: "All three numbers are read, so the colour and its opacity come through.",
-  },
-  60043: {
-    title: "Tour",
-    bug: "The Tour docs left out steps, the prop that holds the tour, and said onChange reports the previous step.",
-    fix: "steps is listed, and onChange says what it really reports: the new step.",
-  },
-  60285: {
-    title: "DirectoryTree",
-    bug: "The DirectoryTree docs listed one prop. Two others have defaults that differ from Tree's, and nothing said so.",
-    fix: "blockNode and showIcon are listed, both true by default.",
-  },
-  5785: {
-    title: "launder.url",
-    bug: "A scheme in capitals was taken for a domain name, so http:// was put in front and the link broke.",
-    fix: "Schemes work in any letter case, so the link comes back as it was typed.",
-  },
-  5784: {
-    title: "launder.date",
-    bug: "Text with a dash or a slash in it was split up and passed on as if it were a date.",
-    fix: "Text that is not a date gets the default, which is null here.",
-  },
-  20790: {
-    title: "filter-none",
-    bug: "These classes compile and are documented, but the editor never suggested them.",
-    fix: "The editor suggests them as you type.",
-  },
-  20792: {
-    title: "auto-rows",
-    bug: "The editor suggested only the four named sizes, although every spacing step works.",
-    fix: "All the spacing steps are suggested too: 38 in place of 4.",
-  },
-  12944: {
-    title: "uuid default",
-    bug: "PostgreSQL reports the default without pg_catalog, so Prisma saw a change and wrote a new migration on every run.",
-    fix: "The default matches what PostgreSQL reports. Run it as often as you like: nothing new to migrate.",
-  },
-};
-
-/** An input with what came out before the fix and after it. `null` is the default value. */
-export type Recorded = { input: string; before: string; after: string | null };
-
-/** launder.url(input), #5785 */
-export const urlRuns: Recorded[] = [
-  {
-    input: "MAILTO:someone@example.com",
-    before: "http://MAILTO:someone@example.com",
-    after: "MAILTO:someone@example.com",
-  },
-  { input: "Tel:+1.215.555.0100", before: "http://Tel:+1.215.555.0100", after: "Tel:+1.215.555.0100" },
-  { input: "SMS:+1.215.555.0100", before: "http://SMS:+1.215.555.0100", after: "SMS:+1.215.555.0100" },
-];
-
-/** launder.date(input, null), #5784 */
-export const dateRuns: Recorded[] = [
-  { input: "not-a-date", before: "0not-0a-date", after: null },
-  { input: "a/b/c", before: "000c-0a-0b", after: null },
-  { input: "2022-05-09Tgarbage", before: "2022-05-09Tgarbage", after: null },
-];
-
-/** The spacing steps Tailwind suggests for a utility, #20792. */
-const STEPS =
-  "0 0.5 1 1.5 2 2.5 3 3.5 4 5 6 7 8 9 10 11 12 14 16 20 24 28 32 36 40 44 48 52 56 60 64 72 80 96".split(" ");
-const NAMED = ["auto", "fr", "max", "min"];
-const HUES = ["0", "15", "30", "60", "90", "180"];
-
-/** The endings suggested after each prefix, before and after. #20790 and #20792 */
-export type Suggested = { prefix: string; before: string[]; after: string[] };
-
-export const filterRuns: Suggested[] = [
-  { prefix: "-hue-rotate-", before: [], after: HUES },
-  { prefix: "filter-", before: [], after: ["none"] },
-  { prefix: "backdrop-filter-", before: [], after: ["none"] },
-];
-
-export const autoRuns: Suggested[] = [
-  { prefix: "auto-rows-", before: NAMED, after: [...STEPS, ...NAMED] },
-  { prefix: "auto-cols-", before: NAMED, after: [...STEPS, ...NAMED] },
-];
-
-export type Rgb = readonly [number, number, number];
+type Rgb = readonly [number, number, number];
 
 /** What Material UI's alpha() returned for `rgb(r g b)` before #49965, and returns now. */
 export function alphaOf([r, g, b]: Rgb, value: number, fixed: boolean): string {
   return fixed ? `rgba(${r}, ${g}, ${b}, ${value})` : `rgba(${r}, , , ${value})`;
 }
 
-/** What twMerge returned for each input, before and after. #777, #783, #784 and #818 */
-export function twMergeOf(number: 777 | 783 | 784 | 818, value: string | number, fixed: boolean): { all: string[]; kept: string[] } {
-  const all = {
-    777: ["translate-none", `translate-x-${value}`],
-    783: ["scale-none", `scale-x-${value}`],
-    784: ["overflow-y-auto", "line-clamp-2"],
-    818: [`decoration-${value}-500`, "decoration-clone"],
-  }[number];
-  if (number === 818) return { all, kept: fixed ? all : all.slice(1) };
-  return { all, kept: fixed ? all.slice(1) : all };
-}
+export const rampColour: Rgb = [0, 127, 255];
+export const rampSteps = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1];
 
-/** Rows of the two Ant Design tables. `was` is the wording before; `added` rows were missing. */
-export type DocRow = { prop: string; text: string; was?: string; added?: boolean };
+/** Rows of Ant Design's Tour table, #60043. A [before, after] pair is wording that changed; `added` rows were missing. */
+export type DocRow = { prop: string; text: (string | [string, string])[]; added?: boolean };
 
 export const tourRows: DocRow[] = [
   {
     prop: "onChange",
-    text: "Callback when the step changes. current is the new step",
-    was: "Callback when the step changes. Current is the previous step",
+    text: ["Callback when the step changes. ", ["Current", "current"], " is the ", ["previous", "new"], " step"],
   },
-  { prop: "current", text: "What is the current step" },
-  { prop: "steps", text: "The steps of the tour", added: true },
-];
-
-export const treeRows: DocRow[] = [
-  { prop: "blockNode", text: "Whether treeNode fill remaining horizontal space. Default: true", added: true },
-  { prop: "expandAction", text: "Directory opening logic. Default: click" },
-  { prop: "showIcon", text: "Controls whether to display the icon node. Default: true", added: true },
+  { prop: "current", text: ["What is the current step"] },
+  { prop: "steps", text: ["The steps of the tour"], added: true },
 ];

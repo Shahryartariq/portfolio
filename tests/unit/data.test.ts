@@ -5,10 +5,9 @@ vi.mock("next/cache", () => ({ unstable_cache: (fn: unknown) => fn }));
 import { filterItems, type PaletteItem } from "@/components/CommandPalette";
 import { chainData } from "@/data/chain";
 import { clients } from "@/data/clients";
-import { contributions, statusText } from "@/data/opensource";
+import { contributions, mergedText, pullsLink, starsText, statusText } from "@/data/opensource";
 import { projects } from "@/data/projects";
-import { alphaOf, autoRuns, pullDemos, twMergeOf } from "@/data/pull-demos";
-import letters from "@/data/letters.json";
+import { alphaOf, tourRows } from "@/data/pull-demos";
 import { SECTIONS } from "@/components/Header";
 import { asText, looksLikeEmail, mailLink, MAILTO_MAX, MESSAGE_MAX, type MessageBlock } from "@/lib/mine-message";
 import { check, classify, getFreshStatuses, getStatuses, reachable } from "@/lib/status";
@@ -48,53 +47,46 @@ describe("content", () => {
     expect(new Set(numbers).size).toBe(numbers.length);
   });
 
-  it("has a demo for every pull request, and none left over", () => {
-    const numbers = contributions.flatMap((c) => c.pulls.map((p) => p.number));
-    expect(Object.keys(pullDemos).map(Number).sort()).toEqual([...numbers].sort());
-  });
-
-  it("has letters for every name in the open source pile", () => {
-    expect(Object.keys(letters.words).sort()).toEqual(contributions.map((c) => c.name).sort());
-    for (const spots of Object.values(letters.words)) {
-      for (const [ch] of spots) expect(letters.letters).toHaveProperty(ch as string);
-    }
-  });
-
-  // The page puts dark text on these colours, at WCAG's contrast for normal text.
-  it("has project colours that dark text can be read on", () => {
-    const luminance = (hex: string) => {
-      const [r, g, b] = [1, 3, 5].map((i) => {
-        const v = parseInt(hex.slice(i, i + 2), 16) / 255;
-        return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-      });
-      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    };
-    expect(new Set(contributions.map((c) => c.color)).size).toBe(contributions.length);
+  it("has the words the page needs for every merged and waiting pull request", () => {
     for (const c of contributions) {
-      expect((luminance(c.color) + 0.05) / (luminance("#0a1a2f") + 0.05), c.name).toBeGreaterThan(4.5);
+      const merged = c.pulls.filter((p) => p.merged);
+      expect(Boolean(c.short), `${c.name}: short`).toBe(merged.length > 0);
+      expect(Boolean(c.waiting), `${c.name}: waiting`).toBe(merged.length < c.pulls.length);
+      // The section leads with these two, so they must never be work that is only in review.
+      if (c.result) expect(merged.length, c.name).toBeGreaterThan(0);
+      for (const p of c.pulls) {
+        if (p.merged) expect(p.merged).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        if (p.version) expect(p.merged, `#${p.number} is released, so it is merged`).toBeTruthy();
+      }
     }
+    expect(contributions.filter((c) => c.result).map((c) => c.slug)).toEqual(["material-ui", "ant-design"]);
   });
 
-  // Each expected value was returned by the project's own code, before and at the pull request.
-  it("shows the results the real libraries gave", () => {
+  // Each expected value was returned by Material UI's own code, before and at the pull request.
+  it("shows the results Material UI gave", () => {
     expect(alphaOf([201, 162, 255], 0.4, false)).toBe("rgba(201, , , 0.4)");
     expect(alphaOf([201, 162, 255], 0.4, true)).toBe("rgba(201, 162, 255, 0.4)");
-    expect(twMergeOf(777, 16, false).kept).toEqual(["translate-none", "translate-x-16"]);
-    expect(twMergeOf(777, 16, true).kept).toEqual(["translate-x-16"]);
-    expect(twMergeOf(783, 150, false).kept).toEqual(["scale-none", "scale-x-150"]);
-    expect(twMergeOf(783, 150, true).kept).toEqual(["scale-x-150"]);
-    expect(twMergeOf(784, "", true).kept).toEqual(["line-clamp-2"]);
-    expect(twMergeOf(818, "sky", false).kept).toEqual(["decoration-clone"]);
-    expect(twMergeOf(818, "sky", true).kept).toEqual(["decoration-sky-500", "decoration-clone"]);
-    expect(autoRuns.map((r) => [r.before.length, r.after.length])).toEqual([[4, 38], [4, 38]]);
+  });
+
+  it("shows Ant Design's own wording, before and after", () => {
+    const say = (side: 0 | 1) => tourRows[0].text.map((t) => (typeof t === "string" ? t : t[side])).join("");
+    expect(say(0)).toBe("Callback when the step changes. Current is the previous step");
+    expect(say(1)).toBe("Callback when the step changes. current is the new step");
+    expect(tourRows.filter((r) => r.added).map((r) => r.prop)).toEqual(["steps"]);
   });
 
   it("says what is merged and what is still in review", () => {
-    const merged = { number: 1, href: "", merged: true };
-    const open = { number: 2, href: "" };
+    const merged = { number: 1, href: "", merged: "2026-12-17" };
+    const open = { number: 2, href: "https://github.com/a/b/pull/2" };
     expect(statusText({ pulls: [merged] })).toBe("merged");
     expect(statusText({ pulls: [open] })).toBe("in review");
     expect(statusText({ pulls: [merged, open] })).toBe("1 merged, 1 in review");
+    expect(mergedText([merged, open])).toBe("Merged 17 December 2026");
+    expect(mergedText([merged, { ...merged, merged: "2026-12-01" }])).toBe("2 merged, December 2026");
+    expect(mergedText([merged, { ...merged, merged: "2026-11-30" }])).toBe("2 merged");
+    expect(starsText(99_571)).toBe("99.6k");
+    expect(pullsLink([open])).toBe(open.href);
+    expect(pullsLink([open, open])).toBe("https://github.com/a/b/pulls?q=is%3Apr+author%3AShahryartariq");
   });
 
   it("counts and names every project in the timeline", () => {

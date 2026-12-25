@@ -1,345 +1,349 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { contributions, statusText } from "@/data/opensource";
-import { pullDemos } from "@/data/pull-demos";
-import type { PileCall, PileEvent, PileOptions, Spot } from "@/lib/pile-engine";
-import type { PileIn, PileOut } from "@/lib/pile.worker";
-import { PullPanel, type PanelPull } from "./PullPanel";
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import {
+  contributions,
+  leadIntro,
+  mergedSearch,
+  mergedText,
+  pullsLink,
+  starsText,
+  type Contribution,
+  type Pull,
+} from "@/data/opensource";
+import { alphaOf, rampColour, rampSteps, tourRows } from "@/data/pull-demos";
+import { LogoColours, ProjectLogo } from "./ProjectLogo";
 
-const pulls: (PanelPull & { color: string })[] = contributions
-  .flatMap((c) => c.pulls.map((p) => ({ ...p, project: c.name, color: c.color })))
-  .map((p, index) => ({ ...p, index }));
+const merged = (c: Contribution) => c.pulls.filter((p) => p.merged);
+const open = (c: Contribution) => c.pulls.filter((p) => !p.merged);
 
-function isLight() {
-  const t = document.documentElement.dataset.theme;
-  if (t === "light") return true;
-  if (t === "dark") return false;
-  return window.matchMedia("(prefers-color-scheme: light)").matches;
+const leads = contributions.filter((c) => c.result);
+const small = contributions.filter((c) => !c.result && merged(c).length);
+// Projects that only have work in review come first here, because they aren't named above.
+const waiting = contributions.filter((c) => open(c).length).sort((a, b) => Number(merged(a).length > 0) - Number(merged(b).length > 0));
+const mergedCount = contributions.flatMap(merged).length;
+const waitingCount = contributions.flatMap(open).length;
+
+const NewTab = () => <span className="sr-only"> (opens in a new tab)</span>;
+
+function Merged({ children }: { children: ReactNode }) {
+  return (
+    <span className="oss-merged">
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <path
+          d="M3.5 8.5l3 3 6-7"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+      {children}
+    </span>
+  );
 }
 
-type Driver = { send(m: PileCall): void; dispose(): void };
+function PullLink({ pull, project, label }: { pull: Pull; project: string; label?: string }) {
+  return (
+    <a className="oss-go" href={pull.href} target="_blank" rel="noopener">
+      {label ?? <span className="sr-only">Pull request </span>}#{pull.number}
+      {pull.version && `, in v${pull.version}`}
+      <span className="sr-only"> to {project}</span>
+      <NewTab />
+    </a>
+  );
+}
 
-/**
- * My pull requests to other people's projects, as a pile of 3D names to throw about.
- * Picking one clears the stage and plays its bug and its fix there. The list under
- * the stage does the same for the keyboard, and holds the full text for readers
- * without scripts. The 3D runs in a Web Worker where it can, and loads when the
- * section comes near the screen. `children` is the section's heading, which the names
- * fall past.
- */
-export function OpenSource({ children }: { children: ReactNode }) {
-  const stage = useRef<HTMLDivElement>(null);
-  const host = useRef<HTMLDivElement>(null);
-  const flood = useRef<HTMLDivElement>(null);
-  const driver = useRef<Driver | null>(null);
-  const opener = useRef<HTMLElement | null>(null);
-  const stepped = useRef<1 | -1>(1);
-  const openRef = useRef<number | null>(null);
-  const [ready, setReady] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const [open, setOpen] = useState<number | null>(null);
-  const [fixed, setFixed] = useState(false);
-  const [tip, setTip] = useState<{ index: number; x: number; y: number } | null>(null);
+/** "My work is in Material UI and Ant Design", in words that rise into place one by one. */
+function Title() {
+  let n = 0;
+  const words = (text: string) =>
+    text.split(" ").map((w, i) => (
+      <Fragment key={i}>
+        {i > 0 && " "}
+        <span className="oss-word" style={{ "--n": n++ } as CSSProperties}>
+          <span>{w}</span>
+        </span>
+      </Fragment>
+    ));
+  return (
+    <h2 className="oss-title" id="opensource-title" data-watch>
+      {words("My work is in")}
+      {leads.map((c, i) => (
+        <Fragment key={c.slug}>
+          {i > 0 && <> {words("and")}</>}{" "}
+          <span className="oss-title-name">
+            <span className="oss-word" style={{ "--n": n } as CSSProperties}>
+              <ProjectLogo slug={c.slug} />
+            </span>
+            {words(c.name)}
+          </span>
+        </Fragment>
+      ))}
+    </h2>
+  );
+}
 
-  const pick = useCallback((index: number, from: HTMLElement | null) => {
-    opener.current = from;
-    setTip(null);
-    setFixed(false);
-    setOpen(index);
-  }, []);
-
-  /** Where the opened project's heading is, which is where its 3D name goes. */
-  const spot = useCallback((): Spot | null => {
-    const el = stage.current?.querySelector(".pull-name span");
-    if (!el || !stage.current) return null;
-    const [r, s] = [el.getBoundingClientRect(), stage.current.getBoundingClientRect()];
-    return { x: r.left - s.left + r.width / 2, y: r.top - s.top + r.height / 2, width: r.width };
-  }, []);
-
-  useEffect(() => {
-    const el = host.current;
-    if (!el) return;
-    let disposed = false;
-    let started = false;
-    let inView = false;
-    let drop = false;
-    const canvas = document.createElement("canvas");
-    el.appendChild(canvas);
-    const send = (m: PileCall) => driver.current?.send(m);
-    const at = { x: 0, y: 0 };
-
-    const onEvent = (e: PileEvent) => {
-      if (e.type === "pick") {
-        pick(e.index, null);
-        return;
-      }
-      el.dataset.over = e.index === null ? "" : "word";
-      setTip(e.index === null ? null : { index: e.index, ...at });
-    };
-
-    const start = async () => {
-      if (started || disposed) return;
-      started = true;
-      const opts: PileOptions = {
-        words: pulls.map((p) => ({ name: p.project, color: p.color, solid: !!p.merged })),
-        width: el.clientWidth,
-        height: el.clientHeight,
-        head: stage.current?.querySelector<HTMLElement>(".section-head")?.offsetHeight ?? 0,
-        dpr: window.devicePixelRatio || 1,
-        still: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-        light: isLight(),
-      };
-      if ("transferControlToOffscreen" in canvas && typeof Worker === "function") {
-        const offscreen = canvas.transferControlToOffscreen();
-        const worker = new Worker(new URL("../lib/pile.worker.ts", import.meta.url), { type: "module" });
-        worker.onmessage = (e: MessageEvent<PileOut>) => {
-          if (e.data.type === "ready") setReady(true);
-          else if (e.data.type === "failed") setFailed(true);
-          else onEvent(e.data);
-        };
-        worker.onerror = () => setFailed(true);
-        const init: PileIn = { call: "init", canvas: offscreen, ...opts };
-        worker.postMessage(init, [offscreen]);
-        driver.current = { send: (m) => worker.postMessage(m), dispose: () => worker.terminate() };
-      } else {
-        try {
-          const { callPile, createPile } = await import("@/lib/pile-engine");
-          if (disposed) return;
-          const pile = createPile(canvas, opts, onEvent);
-          driver.current = { send: (m) => callPile(pile, m), dispose: () => pile.dispose() };
-          setReady(true);
-        } catch {
-          setFailed(true);
-          return;
-        }
-      }
-      // What happened while it was loading.
-      send({ call: "visible", args: [inView] });
-      if (drop) send({ call: "drop", args: [] });
-      const where = spot();
-      if (openRef.current !== null && where) send({ call: "open", args: [openRef.current, where] });
-    };
-
-    // Load when the section is close; let the names fall once it's properly in view.
-    const near = new IntersectionObserver(([e]) => e.isIntersecting && void start(), { rootMargin: "500px 0px" });
-    near.observe(el);
-    const seen = new IntersectionObserver(
-      (entries) => {
-        const e = entries[entries.length - 1];
-        inView = e.isIntersecting;
-        send({ call: "visible", args: [inView] });
-        if (!drop && e.intersectionRatio > 0.3) {
-          drop = true;
-          send({ call: "drop", args: [] });
-        }
-      },
-      { threshold: [0, 0.3] },
-    );
-    seen.observe(el);
-
-    const ro = new ResizeObserver(() => {
-      send({ call: "resize", args: [el.clientWidth, el.clientHeight, window.devicePixelRatio || 1] });
-      const where = spot();
-      if (openRef.current !== null && where) send({ call: "open", args: [openRef.current, where] });
+/** One blue at ten strengths, as Material UI's alpha() returns it: nothing before the fix, a colour after. */
+function Ramp({ fixed }: { fixed: boolean }) {
+  const lean = (e: PointerEvent<HTMLDivElement>, on: boolean) => {
+    if (e.pointerType !== "mouse") return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const at = ((e.clientX - r.left) / r.width) * rampSteps.length - 0.5;
+    [...e.currentTarget.children].forEach((bar, i) => {
+      const h = on ? Math.max(0, 1 - Math.abs(i - at) / 2.6) : 0;
+      (bar as HTMLElement).style.setProperty("--h", h.toFixed(3));
     });
-    ro.observe(el);
-
-    let lastY = window.scrollY;
-    let lastShake = 0;
-    const onScroll = () => {
-      const [dy, now] = [window.scrollY - lastY, performance.now()];
-      lastY = window.scrollY;
-      if (!inView || Math.abs(dy) < 24 || now - lastShake < 160) return;
-      lastShake = now;
-      send({ call: "shake", args: [dy * 0.05] });
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-
-    const where = (e: PointerEvent) => {
-      const r = el.getBoundingClientRect();
-      at.x = e.clientX - r.left;
-      at.y = e.clientY - r.top;
-      return [at.x, at.y] as const;
-    };
-    const root = stage.current!;
-    let down: { x: number; y: number; id: number; moved: boolean } | null = null;
-    const onMove = (e: PointerEvent) => {
-      if (down && down.id !== e.pointerId) return;
-      const [x, y] = where(e);
-      if (down && Math.hypot(x - down.x, y - down.y) > 7) down.moved = true;
-      send({ call: "move", args: [x, y] });
-      setTip((t) => (t ? (down?.moved ? null : { ...t, x, y }) : t));
-    };
-    const onDown = (e: PointerEvent) => {
-      if (openRef.current !== null || e.button !== 0) return;
-      const [x, y] = where(e);
-      down = { x, y, id: e.pointerId, moved: false };
-      el.setPointerCapture(e.pointerId);
-      el.dataset.held = "";
-      send({ call: "down", args: [x, y] });
-    };
-    const onUp = (e: PointerEvent) => {
-      if (!down || down.id !== e.pointerId) return;
-      const tapped = e.type === "pointerup" && !down.moved;
-      down = null;
-      delete el.dataset.held;
-      send({ call: "up", args: [tapped] });
-      if (e.pointerType !== "mouse") send({ call: "move", args: [null] });
-    };
-    const onLeave = () => {
-      if (!down) send({ call: "move", args: [null] });
-    };
-    el.addEventListener("pointerdown", onDown);
-    el.addEventListener("pointerup", onUp);
-    el.addEventListener("pointercancel", onUp);
-    // The whole stage, so the opened name leans towards the pointer too.
-    root.addEventListener("pointermove", onMove);
-    root.addEventListener("pointerleave", onLeave);
-
-    const onTheme = () => send({ call: "theme", args: [isLight()] });
-    const scheme = window.matchMedia("(prefers-color-scheme: light)");
-    window.addEventListener("portfolio:theme", onTheme);
-    scheme.addEventListener("change", onTheme);
-
-    return () => {
-      disposed = true;
-      near.disconnect();
-      seen.disconnect();
-      ro.disconnect();
-      window.removeEventListener("scroll", onScroll);
-      el.removeEventListener("pointerdown", onDown);
-      el.removeEventListener("pointerup", onUp);
-      el.removeEventListener("pointercancel", onUp);
-      root.removeEventListener("pointermove", onMove);
-      root.removeEventListener("pointerleave", onLeave);
-      window.removeEventListener("portfolio:theme", onTheme);
-      scheme.removeEventListener("change", onTheme);
-      driver.current?.dispose();
-      driver.current = null;
-      canvas.remove();
-    };
-  }, [pick, spot]);
-
-  // Clear the stage for the opened pull request, or let the pile fall again.
-  useLayoutEffect(() => {
-    const before = openRef.current;
-    openRef.current = open;
-    if (open === null) {
-      if (before === null) return;
-      driver.current?.send({ call: "close", args: [] });
-      opener.current?.focus({ preventScroll: true });
-      return;
-    }
-    const where = spot();
-    if (where) driver.current?.send({ call: "open", args: [open, where] });
-    const el = stage.current!;
-    if (before !== null) {
-      // The panel is a new one, so give the arrow that was pressed its focus back.
-      el.querySelectorAll<HTMLElement>(".pull-steps button")[stepped.current === 1 ? 1 : 0]?.focus({ preventScroll: true });
-      return;
-    }
-    el.querySelector<HTMLElement>(".pull-name")?.focus({ preventScroll: true });
-    const top = el.getBoundingClientRect().top;
-    if (top < 0 || top > window.innerHeight * 0.35) el.scrollIntoView({ block: "start" });
-  }, [open, spot]);
-
-  const close = useCallback(() => {
-    setFixed(false);
-    setOpen(null);
-  }, []);
-
-  const step = (by: 1 | -1) => {
-    stepped.current = by;
-    setFixed(false);
-    setOpen((i) => ((i ?? 0) + by + pulls.length) % pulls.length);
   };
-
-  const onFixed = useCallback((on: boolean, from: HTMLElement | null) => {
-    if (from && flood.current && stage.current) {
-      const [r, s] = [from.getBoundingClientRect(), stage.current.getBoundingClientRect()];
-      flood.current.style.setProperty("--x", `${r.left - s.left + r.width / 2}px`);
-      flood.current.style.setProperty("--y", `${r.top - s.top + r.height / 2}px`);
-    }
-    setFixed(on);
-    driver.current?.send({ call: "fix", args: [on] });
-  }, []);
-
-  const pull = open === null ? null : pulls[open];
-  const hinted = tip ? pulls[tip.index] : null;
-
   return (
     <>
+      <p className="oss-cap">One blue, ten strengths</p>
       <div
-        className="pile"
-        ref={stage}
-        data-ready={ready || undefined}
-        data-failed={failed || undefined}
-        data-open={pull ? true : undefined}
-        style={{ "--c": pull?.color } as CSSProperties}
-        onKeyDown={(e) => {
-          if (e.key === "Escape" && pull) close();
-        }}
+        className="oss-ramp"
+        role="img"
+        aria-label={fixed ? "Ten bars of blue, from faint to full strength" : "Ten empty boxes where the blue should be"}
+        onPointerMove={(e) => lean(e, true)}
+        onPointerLeave={(e) => lean(e, false)}
       >
-        {children}
-        <div className="pile-flood" ref={flood} data-on={(pull && fixed) || undefined} />
-        <div className="pile-canvas" ref={host} aria-hidden="true" />
-        {failed && !pull && (
-          <div className="pile-flat" aria-hidden="true">
-            {pulls.map((p) => (
-              <span key={p.number} data-merged={p.merged || undefined} style={{ "--c": p.color } as CSSProperties}>
-                {p.project}
-              </span>
-            ))}
-          </div>
-        )}
-        {hinted && tip && !pull && (
-          <p className="pile-tip" aria-hidden="true" style={{ left: tip.x, top: tip.y }}>
-            <b>{pullDemos[hinted.number].title}</b> {hinted.merged ? "merged" : "in review"}
-          </p>
-        )}
-        <p className="sr-only" aria-live="polite">
-          {pull ? `${pull.project}, ${pull.index + 1} of ${pulls.length}` : ""}
-        </p>
-        {pull && (
-          <PullPanel key={pull.number} pull={pull} total={pulls.length} onFixed={onFixed} onStep={step} onClose={close} />
-        )}
-      </div>
-      <div className="wrap oss">
-        {contributions.map((c) => {
-          const mine = pulls.filter((p) => p.project === c.name).map((p) => p.index);
-          return (
-            <article className="oss-item" key={c.slug} aria-labelledby={`o-${c.slug}`}>
-              <h3 className="oss-name" id={`o-${c.slug}`}>
-                <button
-                  type="button"
-                  style={{ "--c": c.color } as CSSProperties}
-                  aria-current={pull?.project === c.name || undefined}
-                  onPointerEnter={(e) => {
-                    if (e.pointerType === "mouse") driver.current?.send({ call: "jump", args: [mine] });
-                  }}
-                  onClick={(e) => pick(mine[0], e.currentTarget)}
-                >
-                  {c.name}
-                </button>
-              </h3>
-              <p className="oss-meta">{statusText(c)}</p>
-              <div className="oss-body" hidden>
-                <p>{c.text}</p>
-                <p className="links">
-                  {c.pulls.map((pr) => (
-                    <a key={pr.number} href={pr.href} target="_blank" rel="noopener">
-                      Pull request #{pr.number}
-                      {!pr.merged && c.pulls.some((p) => p.merged) ? ", in review" : ""}
-                      <span className="sr-only"> to {c.name} (opens in a new tab)</span>
-                    </a>
-                  ))}
-                </p>
-              </div>
-            </article>
-          );
-        })}
+        {rampSteps.map((a, i) => (
+          <span key={a}>
+            <i style={{ "--i": i, background: alphaOf(rampColour, a, true) } as CSSProperties} />
+            <b>{a.toFixed(1)}</b>
+          </span>
+        ))}
       </div>
     </>
+  );
+}
+
+/** The table in Ant Design's guide that had a wrong word and a missing row. */
+function Guide({ fixed }: { fixed: boolean }) {
+  return (
+    <div className="oss-sheet">
+      <p>Tour</p>
+      <ul>
+        {tourRows.map((r) => (
+          <li key={r.prop} data-added={r.added || undefined}>
+            <div>
+              <span className="mono">{r.prop}</span>
+              <span>
+                {r.text.map((t, i) =>
+                  typeof t === "string" ? (
+                    t
+                  ) : (
+                    <span className="oss-swap" key={i}>
+                      <span aria-hidden={fixed || undefined}>{t[0]}</span>
+                      <span aria-hidden={!fixed || undefined}>{t[1]}</span>
+                    </span>
+                  ),
+                )}
+              </span>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+const SCENES: Record<string, { glow: string; Scene: (props: { fixed: boolean }) => ReactNode }> = {
+  "material-ui": { glow: "#007fff", Scene: Ramp },
+  "ant-design": { glow: "#ff4d5e", Scene: Guide },
+};
+
+/** One of the two large fixes. It shows the bug first, then puts the fix on by itself. */
+function Panel({ c, index }: { c: Contribution; index: number }) {
+  // The page arrives with the fix on, for readers without scripts and with less motion.
+  const [fixed, setFixed] = useState(true);
+  const see = useRef<HTMLDivElement>(null);
+  const stop = useRef(() => {});
+  const { glow, Scene } = SCENES[c.slug];
+  const done = merged(c);
+
+  useEffect(() => {
+    if (!see.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let timer = 0;
+    // The first call comes at once, long before the panel is on screen in most visits.
+    const seen = new IntersectionObserver(
+      ([e]) => {
+        setFixed(false);
+        if (!e.isIntersecting) return;
+        seen.disconnect();
+        timer = window.setTimeout(() => setFixed(true), 1300);
+      },
+      { threshold: 0.55 },
+    );
+    seen.observe(see.current);
+    stop.current = () => {
+      seen.disconnect();
+      window.clearTimeout(timer);
+    };
+    return () => stop.current();
+  }, []);
+
+  const follow = (e: PointerEvent<HTMLElement>) => {
+    if (e.pointerType !== "mouse") return;
+    const el = e.currentTarget;
+    const r = el.getBoundingClientRect();
+    const [x, y] = [e.clientX - r.left, e.clientY - r.top];
+    el.style.setProperty("--mx", `${x}px`);
+    el.style.setProperty("--my", `${y}px`);
+    el.style.setProperty("--px", `${x / r.width - 0.5}`);
+    el.style.setProperty("--py", `${y / r.height - 0.5}`);
+  };
+
+  return (
+    <article
+      className="oss-panel"
+      aria-labelledby={`o-${c.slug}`}
+      data-watch
+      data-reveal
+      data-fixed={fixed}
+      style={{ "--glow": glow, "--n": index } as CSSProperties}
+      onPointerMove={follow}
+    >
+      <div className="oss-say">
+        <p className="oss-top">
+          <ProjectLogo slug={c.slug} />
+          {c.name}
+          {c.stars && <span className="oss-stars">{starsText(c.stars)} stars</span>}
+        </p>
+        <h3 className="oss-result" id={`o-${c.slug}`}>
+          {c.result}
+        </h3>
+        <p className="oss-short">{c.short}</p>
+        <p className="oss-facts">
+          <Merged>{mergedText(done)}</Merged>
+          {done.map((p) => (
+            <PullLink key={p.number} pull={p} project={c.name} label={done.length === 1 ? "Pull request " : undefined} />
+          ))}
+        </p>
+      </div>
+      <div className="oss-see" ref={see}>
+        <Scene fixed={fixed} />
+        <div className="oss-flip js-only" role="group" aria-label={`${c.name}, before and after my fix`}>
+          {[false, true].map((on) => (
+            <button
+              key={String(on)}
+              type="button"
+              aria-pressed={fixed === on}
+              onClick={() => {
+                stop.current();
+                setFixed(on);
+              }}
+            >
+              {on ? "After" : "Before"}
+            </button>
+          ))}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+/**
+ * My pull requests to other people's projects. The two best-known projects lead, each
+ * with a before and after of what I fixed. Then the smaller merged fixes, and last the
+ * ones still in review.
+ */
+export function OpenSource() {
+  const root = useRef<HTMLDivElement>(null);
+
+  // Let each part arrive once, the first time it comes on screen.
+  useEffect(() => {
+    const el = root.current;
+    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    el.dataset.motion = "";
+    const seen = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          seen.unobserve(e.target);
+          (e.target as HTMLElement).dataset.in = "";
+        }
+      },
+      { threshold: 0.18 },
+    );
+    el.querySelectorAll("[data-watch]").forEach((part) => seen.observe(part));
+    return () => seen.disconnect();
+  }, []);
+
+  return (
+    <div className="wrap oss" ref={root}>
+      <LogoColours />
+      <Title />
+      <div className="oss-lead" data-watch data-reveal>
+        <p>
+          {leadIntro.before}
+          <b>{leadIntro.figure}</b>
+          {leadIntro.after} In all, <b>{mergedCount} of my pull requests are merged</b> across{" "}
+          {leads.length + small.length} open source projects.
+        </p>
+        <a className="oss-go" href={mergedSearch} target="_blank" rel="noopener">
+          See them on GitHub
+          <NewTab />
+        </a>
+      </div>
+
+      <div className="oss-big">
+        {leads.map((c, i) => (
+          <Panel key={c.slug} c={c} index={i} />
+        ))}
+      </div>
+
+      <div className="oss-more">
+        {small.map((c, i) => (
+          <article
+            className="oss-small"
+            key={c.slug}
+            aria-labelledby={`o-${c.slug}`}
+            data-watch
+            data-reveal
+            style={{ "--n": i } as CSSProperties}
+          >
+            <h3 className="oss-name" id={`o-${c.slug}`}>
+              {c.name}
+            </h3>
+            <p className="oss-short">{c.short}</p>
+            {c.change && (
+              <p className="oss-line">
+                {c.change.same}
+                <del>{c.change.before}</del>
+                {!c.change.joined && " "}
+                <ins>{c.change.after}</ins>
+              </p>
+            )}
+            <p className="oss-facts">
+              <Merged>{merged(c).length === 1 ? "Merged" : `${merged(c).length} merged`}</Merged>
+              {merged(c).map((p) => (
+                <PullLink key={p.number} pull={p} project={c.name} />
+              ))}
+            </p>
+          </article>
+        ))}
+      </div>
+
+      <div className="oss-wait" data-watch data-reveal>
+        <div>
+          <h3 className="oss-name">Waiting for review</h3>
+          <p>{waitingCount} more fixes are sent. These are not merged yet.</p>
+        </div>
+        <ul>
+          {waiting.map((c) => (
+            <li key={c.slug}>
+              <a href={pullsLink(open(c))} target="_blank" rel="noopener">
+                <b>{c.name}</b>
+                <span>{c.waiting}</span>
+                <span>
+                  {open(c).length} in review
+                  <NewTab />
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
   );
 }
