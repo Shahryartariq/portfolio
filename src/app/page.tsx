@@ -386,21 +386,21 @@ export default async function Home() {
           </div>
         </section>
 
-        <section className="section" id="opensource" aria-labelledby="opensource-title">
-          <div className="wrap">
-            <div className="section-head">
+        <section className="section section-pile" id="opensource" aria-labelledby="opensource-title">
+          <OpenSource>
+            <div className="wrap section-head">
               <h2 className="section-title" id="opensource-title">
                 Open source
               </h2>
               <p className="section-note">
                 {pulls.length} pull requests to other people&rsquo;s projects: {statusText({ pulls })}.{" "}
                 <span className="js-only">
-                  Open one to try the bug yourself, then switch my fix on and watch it go away.
+                  Solid names are merged, hollow ones are in review. Throw them around, or pick one to play with the
+                  bug and my fix.
                 </span>
               </p>
             </div>
-            <OpenSource />
-          </div>
+          </OpenSource>
         </section>
 
         <section className="section" id="about" aria-labelledby="about-title">

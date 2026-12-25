@@ -281,7 +281,8 @@ test.describe("home", () => {
     const cards = page.locator("#opensource article");
     await expect(cards.first().getByRole("heading")).toHaveText("tailwind-merge");
     await expect(cards.first()).toContainText("merged");
-    const links = cards.first().getByRole("link");
+    // The written-out version is in the page for print, search engines and readers without scripts.
+    const links = cards.first().locator("a");
     await expect(links).toHaveCount(4);
     await expect(links.nth(3)).toContainText("Pull request #818, in review");
     for (const [i, number] of [777, 783, 784, 818].entries()) {
@@ -289,22 +290,52 @@ test.describe("home", () => {
     }
     // Work with one merged and one open pull request says both.
     await expect(page.locator("article", { has: page.getByRole("heading", { name: "launder" }) })).toContainText(
-      "ApostropheCMS, 1 merged, 1 in review",
+      "1 merged, 1 in review",
     );
   });
 
-  test("an open source demo shows the bug, then puts the fix on by itself", async ({ page }) => {
+  test("the open source pile opens the name that is clicked, and falls again after Escape", async ({ page, isMobile }) => {
+    test.skip(isMobile, "a finger can't hover, so there is nothing to aim with");
     await page.goto("/");
-    const demo = page.locator("#opensource .demo");
-    await expect(demo).toHaveAttribute("data-fixed", "false");
-    await demo.scrollIntoViewIfNeeded();
-    await page.locator(".demo-switch").scrollIntoViewIfNeeded();
-    await expect(demo).toHaveAttribute("data-fixed", "true");
+    const pile = page.locator(".pile");
+    await pile.scrollIntoViewIfNeeded();
+    await expect(pile).toHaveAttribute("data-ready", "true", { timeout: 20_000 });
+    const box = (await pile.boundingBox())!;
+    // Names land differently every time, so feel along the bottom until one is under the pointer.
+    const tip = page.locator(".pile-tip");
+    await expect(async () => {
+      for (let x = 60; x < box.width - 60; x += 24) {
+        await page.mouse.move(box.x + x, box.y + box.height - 45);
+        if (await tip.isVisible()) return;
+      }
+      throw new Error("no name there yet");
+    }).toPass({ timeout: 20_000 });
+    await page.mouse.down();
+    await page.mouse.up();
+    const pull = page.locator(".pull");
+    await expect(pull).toBeVisible();
+    await expect(page.locator(".pull-name")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(pull).toHaveCount(0);
+  });
+
+  test("an opened pull request shows the bug, then puts the fix on by itself", async ({ page }) => {
+    await page.goto("/");
+    const section = page.locator("#opensource");
+    await section.getByRole("button", { name: "tailwind-merge" }).click();
+    const pull = section.locator(".pull");
+    await expect(pull).toHaveAttribute("data-fixed", "false");
+    await section.locator(".demo-scene").scrollIntoViewIfNeeded();
+    await expect(pull).toHaveAttribute("data-fixed", "true");
+    // The whole stage takes the project's colour.
+    await expect(section.locator(".pile-flood")).toHaveCSS("background-color", "rgb(255, 90, 38)");
+    await expect(section.locator(".pile-flood")).toHaveAttribute("data-on", "true");
   });
 
   test("the box ignores the slider until the fix is on", async ({ page }) => {
     await page.goto("/");
     const section = page.locator("#opensource");
+    await section.getByRole("button", { name: "tailwind-merge" }).click();
     const box = section.locator(".demo-box");
     const translate = () => box.evaluate((el) => el.style.translate);
     await section.getByRole("button", { name: "Without my fix" }).click();
@@ -320,19 +351,14 @@ test.describe("home", () => {
     expect(await translate()).toBe("none");
   });
 
-  test("opening a project shows its own demo and keeps its name in place", async ({ page }) => {
+  test("the list under the pile works from the keyboard", async ({ page }) => {
     await page.goto("/");
     const section = page.locator("#opensource");
     const name = section.getByRole("button", { name: "Material UI" });
-    await name.scrollIntoViewIfNeeded();
-    const top = () => name.evaluate((el) => el.getBoundingClientRect().top);
-    const before = await top();
-    // Pressed from the keyboard, so nothing but the page itself can scroll it.
-    await name.evaluate((el) => (el as HTMLElement).focus({ preventScroll: true }));
+    await name.focus();
     await page.keyboard.press("Enter");
-    await expect(name).toHaveAttribute("aria-expanded", "true");
-    expect(Math.abs((await top()) - before)).toBeLessThan(2);
-    await expect(section.locator(".demo")).toHaveCount(1);
+    await expect(page.locator(".pull-name")).toBeFocused();
+    await expect(section.getByRole("link", { name: /Pull request #49965/ })).toBeVisible();
 
     // The browser itself refuses the old result, and takes the new one.
     const paint = () => section.locator(".demo-paint span").evaluate((el) => getComputedStyle(el).backgroundColor);
@@ -342,6 +368,13 @@ test.describe("home", () => {
     await section.getByRole("button", { name: "With my fix" }).click();
     await expect(section.locator(".demo-out")).toContainText("rgba(201, 162, 255, 0.8)");
     expect(await paint()).toBe("rgba(201, 162, 255, 0.8)");
+
+    // The arrows keep the focus, and going back returns it to where it came from.
+    await section.getByRole("button", { name: "Next pull request" }).press("Enter");
+    await expect(page.locator(".pull-name")).toHaveText("Ant Design");
+    await expect(section.getByRole("button", { name: "Next pull request" })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(name).toBeFocused();
   });
 
   test("every open source demo runs without errors and fits a small phone", async ({ page }) => {
@@ -351,20 +384,17 @@ test.describe("home", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
     const section = page.locator("#opensource");
-    let seen = 0;
-    for (const [i, name] of (await section.locator(".oss-name button").all()).entries()) {
-      if (i) await name.click();
-      for (const tab of await section.locator(".demo-tabs button").all()) {
-        await tab.click();
-        for (const side of ["Without my fix", "With my fix"]) {
-          await section.getByRole("button", { name: side }).click();
-          const over = await section.locator(".demo-play").evaluate((el) => el.scrollWidth - el.clientWidth);
-          expect(over, `${await tab.innerText()}, ${side}`).toBeLessThanOrEqual(0);
-        }
-        seen++;
+    await section.getByRole("button", { name: "tailwind-merge" }).click();
+    for (let i = 1; i <= 13; i++) {
+      await expect(section.locator(".pull-count")).toHaveText(`${i} of 13`);
+      for (const side of ["Without my fix", "With my fix"]) {
+        await section.getByRole("button", { name: side }).click();
+        const over = await section.locator(".pull").evaluate((el) => el.scrollWidth - el.clientWidth);
+        expect(over, `number ${i}, ${side}`).toBeLessThanOrEqual(0);
       }
+      await section.getByRole("button", { name: "Next pull request" }).click();
     }
-    expect(seen).toBe(13);
+    await expect(section.locator(".pull-count")).toHaveText("1 of 13");
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
     expect(errors).toEqual([]);
   });
@@ -550,9 +580,9 @@ test.describe("without JavaScript", () => {
     await expect(page.locator(".search-btn")).toBeHidden();
     await expect(page.getByRole("link", { name: "shahryartariq57@gmail.com" })).toBeVisible();
     await expect(page.locator(".heatmap")).toBeVisible();
-    // Every open-source project is written out, without the demo that needs scripts.
+    // Every open-source project is written out, without the 3D pile that needs scripts.
     await expect(page.locator(".oss-body:visible")).toHaveCount(7);
-    await expect(page.locator(".stage-pull")).toBeHidden();
+    await expect(page.locator(".pile-canvas")).toBeHidden();
   });
 });
 
@@ -563,7 +593,7 @@ test("prints with dark text, every job and no interactive leftovers", async ({ p
   expect(ink).toBe("rgb(10, 26, 47)");
   await expect(page.locator(".panel:visible")).toHaveCount(8);
   await expect(page.locator(".oss-body:visible")).toHaveCount(7);
-  await expect(page.locator(".stage-pull")).toBeHidden();
+  await expect(page.locator(".pile-canvas")).toBeHidden();
   await expect(page.locator("header.top")).toBeHidden();
   await expect(page.locator("form.miner")).toBeHidden();
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

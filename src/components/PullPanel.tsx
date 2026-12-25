@@ -17,7 +17,6 @@ import {
   type Rgb,
   type Suggested,
 } from "@/data/pull-demos";
-import { HexField } from "./HexField";
 import { Settle } from "./Settle";
 
 type SceneProps = { fixed: boolean };
@@ -339,20 +338,42 @@ const SCENES: Record<number, (p: SceneProps) => ReactNode> = {
   12944: MigrateScene,
 };
 
-/* ───────── The stage ───────── */
+/* ───────── The panel ───────── */
 
-/** One pull request: the bug first, then the fix. Remount it (by key) to start over. */
-function Demo({ pull }: { pull: Pull }) {
+export type PanelPull = Pull & { index: number; project: string };
+
+/**
+ * One pull request, opened across the whole stage: the bug first, then the fix.
+ * Remount it (by key) to start over. The project's name is drawn in 3D over the
+ * heading, so the heading only shows when there is no 3D.
+ */
+export function PullPanel({
+  pull,
+  total,
+  onFixed,
+  onStep,
+  onClose,
+}: {
+  pull: PanelPull;
+  total: number;
+  /** The switch that was pressed is where the colour spreads from. */
+  onFixed: (fixed: boolean, from: HTMLElement | null) => void;
+  onStep: (by: 1 | -1) => void;
+  onClose: () => void;
+}) {
   const demo = pullDemos[pull.number];
   const Scene = SCENES[pull.number];
   const [fixed, setFixed] = useState(false);
   const [touched, setTouched] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
+  const scene = useRef<HTMLDivElement>(null);
+  const fixButton = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => onFixed(fixed, fixButton.current), [fixed, onFixed]);
 
   // Show the bug for a moment, then put the fix on, once. Anything the visitor does
   // first cancels it: from then on the switch is theirs.
   useEffect(() => {
-    const el = root.current;
+    const el = scene.current;
     if (!el || touched) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let timer = 0;
@@ -373,62 +394,64 @@ function Demo({ pull }: { pull: Pull }) {
   const touch = () => setTouched(true);
 
   return (
-    <div className="demo" data-fixed={fixed}>
-      <div className="demo-scene" ref={root} onPointerDown={touch} onKeyDown={touch}>
-        <HexField calm={fixed} />
-        <div className="demo-play">
-          <Scene fixed={fixed} />
+    <div className="pull" data-fixed={fixed} style={{ "--len": pull.project.length } as CSSProperties}>
+      <div className="pull-top">
+        <h3 className="pull-name" id="pull-name" tabIndex={-1}>
+          <span>{pull.project}</span>
+        </h3>
+        <button type="button" className="pull-close" onClick={onClose}>
+          Back to the pile
+        </button>
+      </div>
+      <div className="pull-side">
+        {/* Both texts share one grid cell, so the box is as tall as the longer one and nothing jumps. */}
+        <div className="demo-say" aria-hidden="true">
+          <p data-on={!fixed || undefined}>{demo.bug}</p>
+          <p data-on={fixed || undefined}>{demo.fix}</p>
+        </div>
+        <p className="sr-only" aria-live={touched ? "polite" : "off"}>
+          {fixed ? demo.fix : demo.bug}
+        </p>
+        <div className="demo-switch" role="group" aria-label={`Pull request #${pull.number}`}>
+          {[false, true].map((on) => (
+            <button
+              key={String(on)}
+              ref={on ? fixButton : undefined}
+              type="button"
+              aria-pressed={fixed === on}
+              onClick={() => {
+                touch();
+                setFixed(on);
+              }}
+            >
+              {on ? "With my fix" : "Without my fix"}
+            </button>
+          ))}
         </div>
       </div>
-      <div className="demo-switch" role="group" aria-label={`Pull request #${pull.number}`}>
-        {[false, true].map((on) => (
-          <button
-            key={String(on)}
-            type="button"
-            aria-pressed={fixed === on}
-            onClick={() => {
-              touch();
-              setFixed(on);
-            }}
-          >
-            {on ? "With my fix" : "Without my fix"}
+      <div className="demo-scene" ref={scene} onPointerDown={touch} onKeyDown={touch}>
+        <Scene fixed={fixed} />
+      </div>
+      <div className="pull-foot">
+        <p>
+          <a href={pull.href} target="_blank" rel="noopener">
+            Pull request #{pull.number}
+            <span className="sr-only"> to {pull.project} (opens in a new tab)</span>
+          </a>
+          <span>{pull.merged ? "Merged" : "In review"}</span>
+        </p>
+        <div className="pull-steps">
+          <button type="button" aria-label="Previous pull request" onClick={() => onStep(-1)}>
+            <span aria-hidden="true">←</span>
           </button>
-        ))}
-      </div>
-      {/* Both texts share one grid cell, so the box is as tall as the longer one and nothing jumps. */}
-      <div className="demo-say" aria-hidden="true">
-        <p data-on={!fixed || undefined}>{demo.bug}</p>
-        <p data-on={fixed || undefined}>{demo.fix}</p>
-      </div>
-      <p className="sr-only" aria-live={touched ? "polite" : "off"}>
-        {fixed ? demo.fix : demo.bug}
-      </p>
-      <pre className="demo-patch mono" aria-label="The change">
-        {demo.patch.map((line) => (
-          <code key={line} data-sign={line[0]}>
-            {line}
-          </code>
-        ))}
-      </pre>
-    </div>
-  );
-}
-
-export function PullStage({ pulls, project }: { pulls: Pull[]; project: string }) {
-  const [number, setNumber] = useState(pulls[0].number);
-  const pull = pulls.find((p) => p.number === number)!;
-  return (
-    <div className="stage-pull js-only">
-      <div className="demo-tabs" role="group" aria-label={`Fixes in ${project}`}>
-        {pulls.map((p) => (
-          <button key={p.number} type="button" aria-pressed={p.number === number} onClick={() => setNumber(p.number)}>
-            <span className="mark-pull" data-merged={p.merged || undefined} aria-hidden="true" />
-            {pullDemos[p.number].title}
-            <span className="dim">{p.merged ? "merged" : "in review"}</span>
+          <span className="pull-count">
+            {pull.index + 1} of {total}
+          </span>
+          <button type="button" aria-label="Next pull request" onClick={() => onStep(1)}>
+            <span aria-hidden="true">→</span>
           </button>
-        ))}
+        </div>
       </div>
-      <Demo key={number} pull={pull} />
     </div>
   );
 }

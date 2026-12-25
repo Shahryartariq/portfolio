@@ -1598,317 +1598,350 @@ div.slot-btn {
   }
 }
 
-/* ───────── Open source: one project open, with its demo ───────── */
-.oss {
-  display: grid;
-  /* The last row takes the height the demo has left over, so the list stays tight. */
-  grid-template-rows: repeat(var(--rows), auto) 1fr;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
-  column-gap: clamp(2rem, 5vw, 4.5rem);
-  overflow-anchor: none;
-}
-
-.oss-item {
-  display: contents;
-}
-
-.oss-text {
-  grid-column: 1;
-  padding-block: 1.1rem;
-  border-top: 1px solid var(--rule);
-}
-
-.oss-name {
-  font-size: var(--step-2);
-  font-weight: 740;
-  font-stretch: 115%;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
-}
-
-.oss-name button {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  width: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  letter-spacing: inherit;
-  text-align: left;
-  cursor: pointer;
-  color: var(--dim);
-  transition: color 0.2s;
-}
-
-/* A plus on the projects that can be opened. */
-.oss-name button::after {
-  content: "";
-  flex: none;
-  width: 1rem;
-  height: 1rem;
-  background:
-    linear-gradient(currentcolor, currentcolor) center / 100% 2px no-repeat,
-    linear-gradient(currentcolor, currentcolor) center / 2px 100% no-repeat;
-  transition: rotate 0.35s, opacity 0.2s;
-}
-
-.oss-name button:hover {
-  color: var(--ink);
-}
-
-.oss-name button:hover::after {
-  color: var(--accent);
-  rotate: 90deg;
-}
-
-.oss-item[data-open] .oss-name button::after {
-  opacity: 0;
-  rotate: 90deg;
-}
-
-.oss-item[data-open] .oss-name button {
-  color: var(--ink);
-  cursor: default;
-}
-
-.oss-meta {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  margin-top: 0.35rem;
-  font-size: var(--step--1);
-  color: var(--dim);
-}
-
-.oss-marks {
-  display: inline-flex;
-  gap: 0.25rem;
-}
-
-/* One mark per pull request: filled when it is merged, an outline while it is in review. */
-.mark-pull {
-  flex: none;
-  width: 0.6rem;
-  height: 0.6rem;
-  border: 1.5px solid var(--accent);
-  border-radius: 50%;
-}
-
-.mark-pull[data-merged] {
-  background: var(--accent);
-}
-
-.oss-body > p:first-child {
-  margin-top: 0.85rem;
-  color: var(--dim);
-  font-size: 0.9375rem;
-  max-width: 36rem;
-}
-
-.oss-body .links {
-  margin-top: 1rem;
-}
-
-.stage-pull {
-  grid-column: 2;
-  grid-row: 1 / -1;
-  align-self: start;
-  position: sticky;
-  top: 5.5rem;
-  min-width: 0;
-}
-
-.demo-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  margin-bottom: 0.9rem;
-}
-
-.demo-tabs button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-height: 2.25rem;
-  padding: 0 0.6rem;
-  border: 1px solid var(--rule);
-  border-radius: 4px;
-  background: none;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: border-color 0.2s, background 0.2s;
-}
-
-/* Four don't fit on one line, so they make two rows. */
-.demo-tabs:has(> :nth-child(4)) {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-}
-
-.demo-tabs button .dim {
-  font-weight: 400;
-}
-
-.demo-tabs button:hover {
-  border-color: var(--dim);
-}
-
-.demo-tabs button[aria-pressed="true"] {
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
-}
-
-.demo-tabs button[aria-pressed="true"] .dim {
-  color: var(--ink);
-}
-
-.demo {
-  --state: var(--down);
-}
-
-.demo[data-fixed="true"] {
-  --state: var(--live);
-}
-
-.demo-scene {
+/* ───────── Open source: the pile of names, and one pull request opened on it ───────── */
+.pile {
+  --c: var(--accent);
   position: relative;
   display: grid;
-  min-height: 26rem;
+  min-height: clamp(38rem, 100svh - 5rem, 64rem);
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--state) 45%, var(--rule));
-  border-radius: 4px 4px 0 0;
-  background: var(--deck);
-  transition: border-color 0.6s;
+  isolation: isolate;
 }
 
-.hex-field {
+.section-pile {
+  padding-top: 0;
+}
+
+/* The heading and the opened pull request share the stage. The names fall past both. */
+.pile > * {
+  grid-area: 1 / 1;
+}
+
+.pile > .section-head {
+  align-self: start;
+  padding-top: clamp(2.5rem, 5vw, 4rem);
+  margin-bottom: 0;
+}
+
+.pile[data-open] > .section-head {
+  visibility: hidden;
+}
+
+.pile-canvas,
+.pile-canvas canvas,
+.pile-flood {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  opacity: 0.42;
-  /* Clear behind the demo, dense at the edges. */
-  mask-image: radial-gradient(ellipse 62% 60% at 50% 50%, transparent 55%, #000 125%);
 }
 
-.demo-play > * {
-  max-width: 100%;
+.pile-canvas {
+  /* Sideways a finger throws names; up and down it still scrolls the page. */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
-.demo-play {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: center;
-  justify-items: center;
-  gap: 1.5rem;
-  min-width: 0;
-  padding: 2rem clamp(1rem, 4vw, 2.5rem);
-  overflow-wrap: anywhere;
+.pile-canvas[data-over="word"] {
+  cursor: grab;
 }
 
-.demo-switch {
-  position: relative;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  border: 1px solid var(--rule);
-  border-top: 0;
-  border-radius: 0 0 4px 4px;
-  background: var(--deck);
-  overflow: hidden;
+.pile-canvas[data-held] {
+  cursor: grabbing;
 }
 
-/* The filled half slides over to the side that is on. */
-.demo-switch::before {
-  content: "";
+.pile[data-open] .pile-canvas {
+  pointer-events: none;
+}
+
+/* The fix fills the whole stage with the project's colour, starting at the switch. */
+.pile-flood {
+  background: var(--c);
+  clip-path: circle(0 at var(--x, 50%) var(--y, 50%));
+}
+
+.pile-flood[data-on] {
+  clip-path: circle(150vmax at var(--x, 50%) var(--y, 50%));
+  transition: clip-path 0.9s cubic-bezier(0.5, 0, 0.3, 1);
+}
+
+.pile-tip {
   position: absolute;
-  inset: 0 50% 0 0;
-  background: var(--state);
-  transition: translate 0.45s cubic-bezier(0.3, 1.2, 0.4, 1), background 0.45s;
+  translate: -50% calc(-100% - 1.1rem);
+  padding: 0.35rem 0.7rem;
+  border-radius: 4px;
+  background: var(--ink);
+  color: var(--night);
+  font-size: var(--step--1);
+  white-space: nowrap;
+  pointer-events: none;
 }
 
-.demo[data-fixed="true"] .demo-switch::before {
-  translate: 100% 0;
-}
-
-.demo-switch button {
+/* No 3D in this browser: the names, flat. */
+.pile-flat {
   position: relative;
-  min-height: 3rem;
-  border: 0;
-  background: none;
-  font-weight: 700;
-  color: var(--dim);
-  cursor: pointer;
-  transition: color 0.3s;
+  align-self: end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.35em;
+  padding: 1rem;
+  font-size: clamp(2.2rem, 7.4vw, 6.4rem);
+  font-weight: 860;
+  font-stretch: 104%;
+  line-height: 1.02;
+  letter-spacing: -0.01em;
 }
 
-.demo-switch button:hover {
+.pile-flat span {
+  color: transparent;
+  -webkit-text-stroke: 0.035em var(--c);
+}
+
+.pile-flat span[data-merged] {
+  color: var(--c);
+}
+
+.pull {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  grid-template-rows: auto 1fr auto;
+  column-gap: clamp(2rem, 6vw, 6rem);
+  width: min(1320px, 100% - 2.5rem);
+  margin-inline: auto;
+  padding-block: clamp(1.5rem, 4vw, 3rem) clamp(1.5rem, 3vw, 2.5rem);
+  --state: var(--c);
+  /* The project's colour as text: bright colours are too pale to read on the light theme. */
+  --say: light-dark(color-mix(in srgb, var(--c) 35%, var(--ink)), var(--c));
+  --accent: var(--ink);
+  --accent-ink: var(--night);
+  transition: color 0.35s 0.2s;
+}
+
+/* On the colour, everything is dark, whichever theme the page is in. */
+.pull[data-fixed="true"] {
+  --ink: #0a1a2f;
+  --dim: #0a1a2f;
+  --rule: color-mix(in srgb, #0a1a2f 45%, var(--c));
+  --night: color-mix(in srgb, #ffffff 30%, var(--c));
+  --deck: var(--c);
+  --deck-hi: color-mix(in srgb, #ffffff 45%, var(--c));
+  --accent: #0a1a2f;
+  --accent-ink: #ffffff;
+  --state: #0a1a2f;
+  --say: #0a1a2f;
   color: var(--ink);
 }
 
-.demo-switch button[aria-pressed="true"] {
-  color: var(--accent-ink);
+.pull-top {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  container-type: inline-size;
 }
 
-.demo-switch button:focus-visible {
-  outline-offset: -4px;
-  outline-color: var(--ink);
+/* The 3D name is drawn right here, so the text itself is only for when there is none. */
+.pull-name {
+  font-size: clamp(2.4rem, 9.2cqw, 7.2rem);
+  font-weight: 860;
+  font-stretch: 104%;
+  line-height: 1.2;
+  letter-spacing: 0;
+  white-space: nowrap;
+  color: transparent;
+  outline: none;
 }
 
-.demo-switch button[aria-pressed="true"]:focus-visible {
-  outline-color: var(--accent-ink);
+.pile[data-failed] .pull-name {
+  color: var(--state);
+}
+
+.pull-close,
+.pull-steps button {
+  flex: none;
+  min-height: 2.75rem;
+  padding: 0 1.1rem;
+  border: 1.5px solid var(--rule);
+  border-radius: 99px;
+  background: none;
+  color: var(--ink);
+  font-weight: 650;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s, color 0.2s;
+}
+
+.pull-close:hover,
+.pull-steps button:hover {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--night);
+}
+
+.pull-side {
+  align-self: center;
 }
 
 .demo-say {
   display: grid;
-  margin-top: 1rem;
+  font-size: clamp(1.15rem, 1.75vw, 1.6rem);
+  font-weight: 560;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
 }
 
 .demo-say p {
   grid-area: 1 / 1;
   opacity: 0;
-  translate: 0 0.4rem;
+  translate: 0 0.6rem;
   transition: opacity 0.25s, translate 0.35s;
 }
 
 .demo-say p[data-on] {
   opacity: 1;
   translate: none;
-  transition-delay: 0.12s;
+  transition-delay: 0.15s;
 }
 
-.demo-patch {
-  margin: 0.85rem 0 0;
+.demo-switch {
+  position: relative;
   display: grid;
-  font-size: 0.8125rem;
-  line-height: 1.6;
-  color: var(--dim);
+  grid-template-columns: 1fr 1fr;
+  max-width: 27rem;
+  margin-top: 1.75rem;
+  padding: 5px;
+  border: 1.5px solid var(--rule);
+  border-radius: 99px;
 }
 
-.demo-patch code {
-  font: inherit;
-  padding: 0.1rem 0.75rem;
-  border-left: 2px solid var(--rule);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  transition: color 0.4s, border-color 0.4s, background 0.4s;
+/* The filled half slides over to the side that is on. */
+.demo-switch::before {
+  content: "";
+  position: absolute;
+  inset: 5px 50% 5px 5px;
+  border-radius: 99px;
+  background: var(--state);
+  transition: translate 0.45s cubic-bezier(0.3, 1.2, 0.4, 1), background 0.45s;
 }
 
-.demo[data-fixed="true"] .demo-patch code {
+.pull[data-fixed="true"] .demo-switch::before {
+  translate: 100% 0;
+}
+
+.demo-switch button {
+  position: relative;
+  min-height: 3.25rem;
+  border: 0;
+  border-radius: 99px;
+  background: none;
+  font-weight: 720;
   color: var(--ink);
-  border-color: var(--live);
-  background: color-mix(in srgb, var(--live) 10%, transparent);
+  cursor: pointer;
 }
 
-.demo[data-fixed="true"] .demo-patch code[data-sign="-"] {
+.demo-switch button[aria-pressed="true"] {
+  color: #0a1a2f;
+}
+
+.pull[data-fixed="true"] .demo-switch button[aria-pressed="true"] {
+  color: #ffffff;
+}
+
+.demo-scene {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  justify-items: center;
+  gap: 1.5rem;
+  min-width: 0;
+  min-height: 19rem;
+  padding-block: 1.5rem;
+  overflow-wrap: anywhere;
+}
+
+.demo-scene > * {
+  max-width: 100%;
+}
+
+.pull-foot {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+}
+
+.pull-foot p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+}
+
+.pull-foot a {
+  color: var(--ink);
+  font-weight: 650;
+  text-underline-offset: 0.25em;
+}
+
+.pull-steps {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.pull-count {
+  min-width: 4.5rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The same seven projects as a plain row, for the keyboard and for a quick look. */
+.oss {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  margin-top: 1.5rem;
+}
+
+.oss-name {
+  font-size: var(--step-0);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.oss-name button {
+  min-height: 2rem;
+  padding: 0;
+  border: 0;
+  background: linear-gradient(var(--c), var(--c)) 0 100% / 100% 3px no-repeat;
+  font: inherit;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-size 0.25s, color 0.25s;
+}
+
+.oss-name button:hover,
+.oss-name button[aria-current] {
+  background-size: 100% 100%;
+  color: #0a1a2f;
+  box-shadow: 0 0 0 0.35rem var(--c);
+}
+
+.oss-meta {
+  margin-top: 0.3rem;
+  font-size: var(--step--1);
   color: var(--dim);
-  border-color: var(--down);
-  background: color-mix(in srgb, var(--down) 10%, transparent);
+}
+
+.oss-body {
+  max-width: 44rem;
+}
+
+.oss-body .links {
+  margin-top: 0.75rem;
 }
 
 /* Pieces of the demos */
@@ -2153,14 +2186,14 @@ div.slot-btn {
 .demo-html .demo-tag {
   padding: 0.1rem 0.3rem;
   border-radius: 4px;
-  color: var(--state);
+  color: var(--say);
   background: color-mix(in srgb, var(--state) 16%, transparent);
   transition: color 0.4s, background 0.4s;
 }
 
 .demo-result,
 .demo-out {
-  color: var(--state);
+  color: var(--say);
   overflow-wrap: anywhere;
   transition: color 0.4s;
 }
@@ -2254,7 +2287,7 @@ div.slot-btn {
   line-height: 1;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
-  color: var(--state);
+  color: var(--say);
   transition: color 0.4s;
 }
 
@@ -2320,25 +2353,37 @@ div.slot-btn {
   transition: border-color 0.4s;
 }
 
+@media (min-width: 1100px) {
+  .demo-scene {
+    zoom: 1.35;
+  }
+}
+
 @media (max-width: 860px) {
-  .oss {
-    display: block;
+  .pull {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    row-gap: 0.5rem;
   }
-  .oss-item {
-    display: block;
+  .pull-top {
+    flex-direction: column-reverse;
+    gap: 1.25rem;
   }
-  .stage-pull {
-    position: static;
-    margin-bottom: 2.25rem;
+  .pull-close {
+    align-self: flex-end;
+  }
+  .pull-side {
+    margin-top: 1.25rem;
   }
   .demo-scene {
-    min-height: 23rem;
+    min-height: 17rem;
   }
-  .demo-tabs:has(> :nth-child(4)) {
-    display: flex;
+  .pull-name {
+    font-size: 11.6cqw;
   }
-  .demo-tabs:has(> :nth-child(4)) button {
-    flex: 1 1 auto;
+  .oss {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
   }
   .demo-files li {
     width: 0.95rem;
@@ -2607,21 +2652,35 @@ section[tabindex="-1"]:focus {
     display: none !important;
   }
 
-  .oss-body[hidden] {
+  .oss-body[hidden],
+  .oss {
     display: block !important;
   }
 
-  .oss,
-  .oss-item {
-    display: block;
+  .pile {
+    min-height: 0;
+  }
+
+  .pile-canvas,
+  .pile-flood,
+  .pile-flat,
+  .pull {
+    display: none;
+  }
+
+  .pile > .section-head {
+    visibility: visible !important;
+    padding-top: 0;
+  }
+
+  .oss-item + .oss-item {
+    margin-top: 1rem;
   }
 
   .oss-name button {
+    background: none;
+    box-shadow: none;
     color: var(--ink);
-  }
-
-  .oss-name button::after {
-    display: none;
   }
 
   .hash-name[data-ready="true"] .hash-name-fallback {
@@ -2666,7 +2725,7 @@ section[tabindex="-1"]:focus {
   .feature,
   .row,
   .client,
-  .oss-text,
+  .oss-item,
   .panel,
   .area {
     break-inside: avoid;

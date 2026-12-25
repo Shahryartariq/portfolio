@@ -8,6 +8,7 @@ import { clients } from "@/data/clients";
 import { contributions, statusText } from "@/data/opensource";
 import { projects } from "@/data/projects";
 import { alphaOf, autoRuns, pullDemos, twMergeOf } from "@/data/pull-demos";
+import letters from "@/data/letters.json";
 import { SECTIONS } from "@/components/Header";
 import { asText, looksLikeEmail, mailLink, MAILTO_MAX, MESSAGE_MAX, type MessageBlock } from "@/lib/mine-message";
 import { check, classify, getFreshStatuses, getStatuses, reachable } from "@/lib/status";
@@ -50,9 +51,27 @@ describe("content", () => {
   it("has a demo for every pull request, and none left over", () => {
     const numbers = contributions.flatMap((c) => c.pulls.map((p) => p.number));
     expect(Object.keys(pullDemos).map(Number).sort()).toEqual([...numbers].sort());
-    for (const d of Object.values(pullDemos)) {
-      expect(d.patch.length).toBeGreaterThan(0);
-      for (const line of d.patch) expect(line).toMatch(/^[+-] /);
+  });
+
+  it("has letters for every name in the open source pile", () => {
+    expect(Object.keys(letters.words).sort()).toEqual(contributions.map((c) => c.name).sort());
+    for (const spots of Object.values(letters.words)) {
+      for (const [ch] of spots) expect(letters.letters).toHaveProperty(ch as string);
+    }
+  });
+
+  // The page puts dark text on these colours, at WCAG's contrast for normal text.
+  it("has project colours that dark text can be read on", () => {
+    const luminance = (hex: string) => {
+      const [r, g, b] = [1, 3, 5].map((i) => {
+        const v = parseInt(hex.slice(i, i + 2), 16) / 255;
+        return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    expect(new Set(contributions.map((c) => c.color)).size).toBe(contributions.length);
+    for (const c of contributions) {
+      expect((luminance(c.color) + 0.05) / (luminance("#0a1a2f") + 0.05), c.name).toBeGreaterThan(4.5);
     }
   });
 

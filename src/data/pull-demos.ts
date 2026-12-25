@@ -3,20 +3,17 @@
  * visitor can play with.
  *
  * Nothing here is made up. The outputs were recorded by running each project's
- * code at the commit before the pull request and at the pull request itself, and
- * the `patch` lines come from its diff, with "…" where something is left out. Two
+ * code at the commit before the pull request and at the pull request itself. Two
  * exceptions: the Ant Design rows are the documentation text itself, and the Better
  * Auth behaviour is as its pull request describes it. Record again when a pull
  * request changes in review.
  */
 export type PullDemo = {
-  /** The class, prop or call it is about: the name on the demo's button. */
+  /** The class, prop or call it is about: the label on its name in the pile. */
   title: string;
   /** What you see without the fix, and with it. */
   bug: string;
   fix: string;
-  /** The lines that make the difference, from the diff. */
-  patch: string[];
 };
 
 export const pullDemos: Record<number, PullDemo> = {
@@ -24,79 +21,66 @@ export const pullDemos: Record<number, PullDemo> = {
     title: "translate-none",
     bug: "twMerge kept both classes, and translate-none wins in the browser. Move the slider: the box is stuck.",
     fix: "translate-none is dropped, so the box goes where the slider says.",
-    patch: ["+ 'translate-x': ['translate-none'],"],
   },
   783: {
     title: "scale-none",
     bug: "Both classes stayed, and scale-none wins in the browser. Move the slider: the box keeps its width.",
     fix: "scale-none is dropped, so the box stretches with the slider.",
-    patch: ["+ 'scale-x': ['scale-none'],"],
   },
   784: {
     title: "line-clamp",
     bug: "overflow-y-auto stayed next to line-clamp-2, so text that should stop after two lines still scrolls.",
     fix: "overflow-y-auto is dropped. The text stops after two lines and stays put.",
-    patch: ["- 'line-clamp': ['display', 'overflow'],", "+ 'line-clamp': ['display', 'overflow', 'overflow-x', 'overflow-y'],"],
   },
   818: {
     title: "decoration-clone",
     bug: "decoration-clone was read as an underline colour, so it pushed the real colour out. Pick one: nothing happens.",
     fix: "Both classes stay, and the underline takes the colour you pick.",
-    patch: ["+ decoration: ['slice', 'clone'],"],
   },
   5782: {
     title: "transformTags",
     bug: "The first link has no address, so it is renamed to span and removed. Its new name then closed the next link.",
     fix: "Each closing tag uses only its own name, so the link closes as a link.",
-    patch: ["+ if (transformMap[depth]) {", "+   name = transformMap[depth];", "+   delete transformMap[depth];", "+ }"],
   },
   49965: {
     title: "alpha()",
     bug: "The numbers after the first space were lost. Browsers reject the result, so there is no colour to show.",
     fix: "All three numbers are read, so the colour and its opacity come through.",
-    patch: ["+ values = values.trim().split(/\\s*\\/\\s*|\\s+/);"],
   },
   60043: {
     title: "Tour",
     bug: "The Tour docs left out steps, the prop that holds the tour, and said onChange reports the previous step.",
     fix: "steps is listed, and onChange says what it really reports: the new step.",
-    patch: ["+ | steps | The steps of the tour | …"],
   },
   60285: {
     title: "DirectoryTree",
     bug: "The DirectoryTree docs listed one prop. Two others have defaults that differ from Tree's, and nothing said so.",
     fix: "blockNode and showIcon are listed, both true by default.",
-    patch: ["+ | blockNode | … | boolean | true |", "+ | showIcon | … | boolean | true |"],
   },
   5785: {
     title: "launder.url",
     bug: "A scheme in capitals was taken for a domain name, so http:// was put in front and the link broke.",
     fix: "Schemes work in any letter case, so the link comes back as it was typed.",
-    patch: ["- href.match(/^(…((mailto|tel|sms):)|…)/)", "+ href.match(/^(…((mailto|tel|sms):)|…)/i)"],
   },
   5784: {
     title: "launder.date",
     bug: "Text with a dash or a slash in it was split up and passed on as if it were a date.",
     fix: "Text that is not a date gets the default, which is null here.",
-    patch: ["+ return date.split(separator).every(component => component.match(/^\\d+$/));"],
   },
   20790: {
     title: "filter-none",
     bug: "These classes compile and are documented, but the editor never suggested them.",
     fix: "The editor suggests them as you type.",
-    patch: ["+ suggest('filter', () => […])", "+ supportsNegative: true,"],
   },
   20792: {
     title: "auto-rows",
     bug: "The editor suggested only the four named sizes, although every spacing step works.",
     fix: "All the spacing steps are suggested too: 38 in place of 4.",
-    patch: ["+ suggest('auto-rows', () => […])", "+ suggest('auto-cols', () => […])"],
   },
   12944: {
     title: "uuid default",
     bug: "PostgreSQL reports the default without pg_catalog, so Prisma saw a change and wrote a new migration on every run.",
     fix: "The default matches what PostgreSQL reports. Run it as often as you like: nothing new to migrate.",
-    patch: ['- "pg_catalog.gen_random_uuid()"', '+ "gen_random_uuid()"'],
   },
 };
 
