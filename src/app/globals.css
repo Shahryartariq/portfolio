@@ -3070,11 +3070,64 @@ div.slot-btn {
 /* ───────── About ───────── */
 .about {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  gap: clamp(2rem, 6vw, 5rem);
+  grid-template: "title portrait" auto "text portrait" 1fr "facts facts" auto / minmax(0, 1fr) minmax(0, 24rem);
+  gap: clamp(1.75rem, 3vw, 2.5rem) clamp(2rem, 6vw, 5rem);
+}
+
+.about .show-title {
+  grid-area: title;
+}
+
+/* The photo has no background of its own, so it stands on one that suits each theme. */
+.portrait {
+  --back: #3b6296;
+  --back-edge: #173250;
+  grid-area: portrait;
+  align-self: start;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--deck);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--rule) 70%, transparent);
+}
+
+.portrait img {
+  display: block;
+  width: 100%;
+  height: auto;
+  padding-top: 8%;
+  background: radial-gradient(circle at 50% 52%, var(--back), var(--back-edge) 78%);
+}
+
+.portrait figcaption {
+  display: grid;
+  gap: 0.15rem;
+  padding: 1.1rem 1.35rem 1.25rem;
+}
+
+.portrait b {
+  font-size: 1.125rem;
+  font-weight: 680;
+}
+
+.portrait span {
+  color: var(--dim);
+  font-size: 0.9375rem;
+}
+
+:root[data-theme="light"] .portrait {
+  --back: #eef3fb;
+  --back-edge: #bccbe0;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) .portrait {
+    --back: #eef3fb;
+    --back-edge: #bccbe0;
+  }
 }
 
 .about-text {
+  grid-area: text;
   display: grid;
   align-content: start;
   gap: 1.1rem;
@@ -3083,8 +3136,13 @@ div.slot-btn {
 }
 
 .facts {
+  grid-area: facts;
   display: grid;
-  gap: 2rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 2rem clamp(2rem, 4vw, 3.5rem);
+  margin-top: clamp(0.5rem, 2vw, 1.5rem);
+  padding-top: clamp(1.75rem, 3vw, 2.5rem);
+  border-top: 1px solid var(--rule);
 }
 
 .facts h2 {
@@ -3128,7 +3186,15 @@ div.slot-btn {
 
 @media (max-width: 860px) {
   .about {
-    grid-template-columns: 1fr;
+    grid-template: "title" "portrait" "text" "facts" / minmax(0, 1fr);
+  }
+
+  .portrait {
+    width: min(100%, 24rem);
+  }
+
+  .facts {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

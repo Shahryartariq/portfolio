@@ -15,7 +15,7 @@ My portfolio as a full-stack engineer working across AI, blockchain and security
 | `/projects/<name>` | One product: its screens, what it does and how it is put together |
 | `/open-source` | Pull requests, and my GitHub year as a 3D city |
 | `/experience` | The timeline, client work and medals |
-| `/about` | My story, skills, education and the four areas I work in |
+| `/about` | My photo, story, skills, education and the four areas I work in |
 | `/contact` | Email, links and a message form |
 
 This used to be one long page. Old links such as `/#opensource` go to the new page (`oldSections` in `src/data/pages.ts`).
@@ -76,6 +76,7 @@ STATUS_SAMPLE_DATA=1 npm run build && npm run test:e2e
 | What | Where |
 | --- | --- |
 | Name, intro, links, about, education, skills | `src/data/profile.ts` |
+| Portrait on the About page (no background of its own) | `src/photos/portrait.webp` |
 | Experience timeline (jobs, studies, highlights) | `src/data/chain.ts` |
 | The four areas (text, proof points, tools) | `src/data/disciplines.ts` |
 | Pages (menu, titles, descriptions, old links) | `src/data/pages.ts` |
