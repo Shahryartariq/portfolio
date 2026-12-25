@@ -92,7 +92,11 @@ function Part({ s, flip }: { s: Section; flip: boolean }) {
     ) : (
       <div>
         <h2 className="part-title">{s.title}</h2>
-        <p className="part-text">{s.text}</p>
+        {[s.text].flat().map((text) => (
+          <p className="part-text" key={text}>
+            {text}
+          </p>
+        ))}
       </div>
     );
   return (
