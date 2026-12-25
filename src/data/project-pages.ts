@@ -3,12 +3,18 @@ import authforgeAdminDark from "@/screens/pages/authforge-admin-dark.webp";
 import authforgeAdminLight from "@/screens/pages/authforge-admin-light.webp";
 import authforgeDashboard from "@/screens/pages/authforge-dashboard.webp";
 import authforgePhone from "@/screens/pages/authforge-phone.webp";
+import barabarBillsDark from "@/screens/pages/barabar-bills-dark.webp";
+import barabarBillsLight from "@/screens/pages/barabar-bills-light.webp";
 import barabarCalcDark from "@/screens/pages/barabar-calc-dark.webp";
 import barabarCalcLight from "@/screens/pages/barabar-calc-light.webp";
 import barabarEnDark from "@/screens/pages/barabar-en-dark.webp";
 import barabarEnLight from "@/screens/pages/barabar-en-light.webp";
+import barabarGroupDark from "@/screens/pages/barabar-group-dark.webp";
+import barabarGroupLight from "@/screens/pages/barabar-group-light.webp";
 import barabarHomeDark from "@/screens/pages/barabar-home-dark.webp";
 import barabarHomeLight from "@/screens/pages/barabar-home-light.webp";
+import barabarPaidDark from "@/screens/pages/barabar-paid-dark.webp";
+import barabarPaidLight from "@/screens/pages/barabar-paid-light.webp";
 import barabarUrDark from "@/screens/pages/barabar-ur-dark.webp";
 import barabarUrLight from "@/screens/pages/barabar-ur-light.webp";
 import biteboxHelper from "@/screens/pages/bitebox-helper.webp";
@@ -50,8 +56,8 @@ import { screens } from "./screens";
 export type Picture = { src: StaticImageData; light?: StaticImageData; alt: string };
 
 export type Section =
-  /** Words beside a picture, or beside one or two phones. */
-  | { kind: "show"; title: string; text: string; picture: Picture }
+  /** Words beside a picture, or beside one or two phones. A list of texts is a paragraph each. */
+  | { kind: "show"; title: string; text: string | string[]; picture: Picture }
   | { kind: "phones"; title: string; text: string; phones: Picture[] }
   /** Short points in three columns. */
   | { kind: "points"; title: string; points: [title: string, text: string][] }
@@ -73,8 +79,9 @@ const mine: [string, string] = ["My part", "Designed, built and deployed it myse
 
 /**
  * A page for every project, by its slug. All of it comes from the public code, its README
- * and the live apps (read 2026-12-25). Barabar's code is private, so its page says only
- * what its public pages say. The screens show sample data, never a real person's.
+ * and the live apps (read 2026-12-25). Barabar's code is private, so its page says
+ * what its public pages say, and tells one problem from its history without showing code.
+ * The screens show sample data, never a real person's.
  */
 export const projectPages: Record<string, ProjectPage> = {
   barabar: {
@@ -99,6 +106,40 @@ export const projectPages: Record<string, ProjectPage> = {
           src: barabarCalcDark,
           light: barabarCalcLight,
           alt: "Barabar’s bill calculator: three dishes, who had each one, and what Ali, Sara and Omar pay",
+        },
+      },
+      {
+        kind: "show",
+        title: "A group opens with where you stand",
+        text: "What you owe, what you get back and who to pay come first. Every expense under it shows whose share is paid and whose isn’t.",
+        picture: {
+          src: barabarGroupDark,
+          light: barabarGroupLight,
+          alt: "An example trip in Barabar: you get back Rs 8,300. You pay Sara Rs 700, and Ali and Omar pay you",
+        },
+      },
+      {
+        kind: "show",
+        title: "The hardest problem: it asked people to pay twice",
+        text: [
+          "Someone could pay a friend back without saying which bills it was for. Their balance went down, but the bills still looked unpaid. So Barabar asked for the same money again, and payments were recorded twice.",
+          "The balance counted every payment, but the tick on a bill counted only the payments that named it. Now both come from the same list of payments, worked out again each time, and the oldest bill is covered first. They agree even after a bill is edited or deleted.",
+          "Two taps at the same moment must not pay a share twice either. The check and the save are one locked step in the database, so only the first one counts.",
+        ],
+        picture: {
+          src: barabarPaidDark,
+          light: barabarPaidLight,
+          alt: "The trip’s expenses in Barabar. The guest house is opened and marked all paid back, with the day each friend paid",
+        },
+      },
+      {
+        kind: "show",
+        title: "Monthly bills live in the same app",
+        text: "Rent, electricity, internet, school fees: each one says when it is due. Mark a bill paid and it moves to its next date, and the payment can go into your spending too.",
+        picture: {
+          src: barabarBillsDark,
+          light: barabarBillsLight,
+          alt: "The Bills page in Barabar with five example bills, two of them due in the next three days",
         },
       },
       {
