@@ -26,15 +26,17 @@ export const about = {
       degree: "MS in Cyber Security",
       school: "FAST NUCES, Islamabad",
       years: "2022 to 2024",
+      medal: "gold",
       note: "Gold medal. Thesis: Smart contract for secure federated learning.",
     },
     {
       degree: "BS in Software Engineering",
       school: "University of Sargodha",
       years: "2018 to 2022",
+      medal: "silver",
       note: "Silver medal. Final-year project: public and private e-voting on a blockchain.",
     },
-  ],
+  ] satisfies { degree: string; school: string; years: string; medal: "gold" | "silver"; note: string }[],
   certifications: [
     "Next.js 15 & React: The Complete Guide (Udemy)",
     "Git and GitHub (Google)",

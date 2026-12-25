@@ -55,15 +55,15 @@ export function DownNote({ slug }: { slug: string }) {
   );
 }
 
-/** The headline of the projects section. It never says that every project is live when one isn't. */
+/** The headline of the projects page. It never says that every project is live when one isn't. */
 export function ProjectsTitle({ total }: { total: number }) {
   const { up } = countUp(useContext(StatusContext));
   const shipped = `I shipped ${total} products.`;
   return (
-    <h2 className="show-title" id="projects-title" data-watch>
+    <h1 className="show-title" id="projects-title" data-watch>
       <Words text={shipped} />{" "}
       <Words text={up === total ? "Every one is live." : `${up} are live right now.`} from={shipped.split(" ").length} />
-    </h2>
+    </h1>
   );
 }
 
@@ -84,10 +84,8 @@ export function StatusSummary() {
   );
 }
 
-/** The sentence in the hero. */
+/** What the home page says under the number of products. */
 export function StatusSentence() {
   const { up, total } = countUp(useContext(StatusContext));
-  return up === total
-    ? `All ${total} of my projects are live right now.`
-    : `${up} of my ${total} projects are live right now.`;
+  return up === total ? "built by me, every one live" : `built by me, ${up} live right now`;
 }

@@ -6,22 +6,36 @@ My portfolio as a full-stack engineer working across AI, blockchain and security
 
 ![The home page: my name drawn in hex digits, a short introduction and a sphere of coloured points](docs/home.jpg)
 
+## The pages
+
+| Page | What it holds |
+| --- | --- |
+| `/` | The short version: who I am, three products, one open source fix, jobs and medals |
+| `/projects` | Every product I shipped, with its live status |
+| `/projects/<name>` | One product: its screens, what it does and how it is put together |
+| `/open-source` | Pull requests, and my GitHub year as a 3D city |
+| `/experience` | The timeline, client work and medals |
+| `/about` | My story, skills, education and the four areas I work in |
+| `/contact` | Email, links and a message form |
+
+This used to be one long page. Old links such as `/#opensource` go to the new page (`oldSections` in `src/data/pages.ts`).
+
 ## What makes it different
 
 - **A name made of hashes.** The hero draws my name on a canvas, with hex digits cut into the letters that keep re-rolling. Under the cursor they settle to zeros. The real `<h1>` has the same size and line breaks, so nothing shifts when the canvas takes over.
-- **A 3D object for the four areas I work in.** A cloud of points (three.js) morphs as you scroll: a sphere for the intro, then a browser window (full-stack), a neural network (AI), linked blocks (blockchain) and a shield with a keyhole (security). You can play with it: points scatter away from the cursor and light up, dragging spins it with momentum, and a click scatters it before it pulls back together. It renders in a Web Worker on an OffscreenCanvas, so the page stays responsive (falls back to the main thread where OffscreenCanvas isn't supported), loads when the browser is idle, pauses off screen, and holds still for reduced-motion users.
+- **A 3D object for the four areas I work in.** A cloud of points (three.js) changes shape for each area, by button on the home page and by scrolling on the About page: a sphere to start, then a browser window (full-stack), a neural network (AI), linked blocks (blockchain) and a shield with a keyhole (security). You can play with it: points scatter away from the cursor and light up, dragging spins it with momentum, and a click scatters it before it pulls back together. It renders in a Web Worker on an OffscreenCanvas, so the page stays responsive (falls back to the main thread where OffscreenCanvas isn't supported), loads when the browser is idle, pauses off screen, and holds still for reduced-motion users.
 - **GitHub skyline.** My last year of GitHub contributions as a 3D city (three.js, instanced meshes, in a Web Worker): one building per day, height and colour by count. It rises in when you scroll to it, turns when you drag it, shows the day and count when you hover or tap a building, and can be downloaded as an STL file for 3D printing. The data is read from my public GitHub profile every 6 hours, with a saved snapshot as a fallback; a flat heatmap shows first and stays if WebGL isn't available.
-- **Products shown by their real screens.** The projects section leads with Barabar, then three more large panels and a grid of tiles, each with a picture of the running app. The open source section shares the same headline and panels (`src/components/Showcase.tsx`).
+- **Products shown by their real screens.** The projects page leads with Barabar, then three more large panels and a grid of tiles, each with a picture of the running app. Each opens a page about that product, with more screens and the decisions behind it. Every name, message and amount in the pictures is sample data. The open source page shares the same headline and panels (`src/components/Showcase.tsx`).
 - **Live project status.** The server checks each of my live projects, and a slow or failed check is done once more before it counts. The page is saved between visits, so when its checks are more than five minutes old it asks `/api/status` for a new round. If a project stops answering, its panel or tile says so and the headline changes.
-- **Open source, for a reader in a hurry.** The section opens with the two best-known projects that merged my work, Material UI and Ant Design. Each has a large before and after of what the fix changed, which plays once when it comes on screen and can be switched by hand. The smaller merged fixes follow, and work still in review is listed apart and never counted as merged. The before and after results come from running each package, or from the documentation text itself.
+- **Open source, for a reader in a hurry.** The page opens with the two best-known projects that merged my work, Material UI and Ant Design. Each has a large before and after of what the fix changed, which plays once when it comes on screen and can be switched by hand. The smaller merged fixes follow, and work still in review is listed apart and never counted as merged. The before and after results come from running each package, or from the documentation text itself.
 - **A tamper-evident experience timeline.** Each step is SHA-256 hashed with the step before it, mined at build time. Visitors can recheck the whole timeline in their browser with Web Crypto.
 - **Contact with proof of work.** Before the email opens, the browser does a second or two of Hashcash-style work on the message in a Web Worker. A message too long for a mail link is copied instead.
 - **Command palette** (<kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>K</kbd>), dark and light themes with no flash, responsive down to small phones, axe-checked in both themes.
 
 ## SEO
 
-- Title, description, canonical, Open Graph and X cards with generated images, robots with `max-image-preview:large`.
-- Structured data: `ProfilePage` with a `Person` (alternate spellings of my name, current job, education, profiles), `WebSite`, and the live projects as `SoftwareSourceCode`.
+- Every page has its own title, description, canonical address, Open Graph and X cards with a generated image. Robots with `max-image-preview:large`.
+- Structured data: `ProfilePage` with a `Person` (alternate spellings of my name, current job, education, profiles), `WebSite`, an `ItemList` of the live projects, and a `SoftwareApplication` with breadcrumbs on each project page.
 - Every career block's details are in the HTML, even when its tab is closed.
 - `sitemap.xml`, `robots.txt`, `manifest.webmanifest`, `/llms.txt` (plain-text summary for AI assistants).
 - The hero heading has the same size and line breaks as the canvas, so there's no layout shift (CLS 0).
@@ -35,8 +49,8 @@ My portfolio as a full-stack engineer working across AI, blockchain and security
 
 ## Works without the extras
 
-- **No JavaScript:** every job in the experience section is shown, and controls that need scripts are hidden instead of left dead.
-- **Keyboard:** the 3D city turns with the arrow keys; the command palette moves focus to the section it jumps to.
+- **No JavaScript:** every job on the experience page is shown, the menu is open, and controls that need scripts are hidden instead of left dead.
+- **Keyboard:** the 3D city turns with the arrow keys; the command palette opens any page or project, and moves focus to the part of the page it jumps to.
 - **Print / Save as PDF:** dark text on white, all experience expanded, link addresses printed next to project links.
 
 ## Tech
@@ -64,11 +78,15 @@ STATUS_SAMPLE_DATA=1 npm run build && npm run test:e2e
 | Name, intro, links, about, education, skills | `src/data/profile.ts` |
 | Experience timeline (jobs, studies, highlights) | `src/data/chain.ts` |
 | The four areas (text, proof points, tools) | `src/data/disciplines.ts` |
-| Live projects (every count on the page comes from this list) | `src/data/projects.ts` |
+| Pages (menu, titles, descriptions, old links) | `src/data/pages.ts` |
+| Live projects (every count on the site comes from this list) | `src/data/projects.ts` |
 | The picture of each project | `src/screens`, listed in `src/data/screens.ts` |
+| Each project's own page (text and screens) | `src/data/project-pages.ts`, pictures in `src/screens/pages` |
 | Open-source pull requests (dates merged, released versions, star counts) | `src/data/opensource.ts` |
 | The two large before and after panels | `src/data/pull-demos.ts`, drawn in `src/components/OpenSource.tsx` |
 | Client work | `src/data/clients.ts` |
+
+To add a project, add it to the three project files above. A unit test fails until it has all of them.
 
 To add a role, append it to the end of `src/data/chain.ts`. An entry with `pending: true` is shown above the chain as unconfirmed and isn't mined.
 

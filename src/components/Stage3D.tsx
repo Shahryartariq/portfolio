@@ -20,7 +20,7 @@ type Driver = { send(m: Exclude<StageIn, { type: "init" }>): void; dispose(): vo
  * window, a neural network, linked blocks and a shield. three.js runs in a Web
  * Worker when the browser supports OffscreenCanvas, so the page stays responsive.
  */
-export function Stage3D({ shape, label }: { shape: ShapeId; label: string }) {
+export function Stage3D({ shape, label }: { shape: ShapeId; label?: string }) {
   const host = useRef<HTMLDivElement>(null);
   const driver = useRef<Driver | null>(null);
   const latest = useRef<ShapeId>(shape);
@@ -195,9 +195,11 @@ export function Stage3D({ shape, label }: { shape: ShapeId; label: string }) {
     <div className="stage3d" data-ready={ready || undefined} data-failed={failed || undefined} data-shape={shape}>
       <div className="stage3d-canvas" ref={host} />
       <div className="stage3d-glow" aria-hidden="true" />
-      <p className="sr-only" aria-live="polite">
-        {label}
-      </p>
+      {label && (
+        <p className="sr-only" aria-live="polite">
+          {label}
+        </p>
+      )}
       {ready && (
         <p className="stage3d-hint" aria-hidden="true">
           <span className="hint-fine">Drag to spin it, click to scatter it</span>

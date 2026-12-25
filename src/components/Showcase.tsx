@@ -55,6 +55,17 @@ export function Words({ text, from = 0 }: { text: string; from?: number }) {
   ));
 }
 
+type TitleProps = { text: string; id?: string; as?: "h1" | "h2" };
+
+/** The headline of a page or of a part of one. */
+export function ShowTitle({ text, id, as: Tag = "h2" }: TitleProps) {
+  return (
+    <Tag className={Tag === "h1" ? "show-title" : "show-title show-title-part"} id={id} data-watch>
+      <Words text={text} />
+    </Tag>
+  );
+}
+
 type PanelProps = ComponentPropsWithoutRef<"article"> & { glow: string; index?: number };
 
 /** A large panel with a soft light, in the project's own colour, that follows the pointer. */

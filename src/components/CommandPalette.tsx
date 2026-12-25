@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { applyTheme } from "./ThemeToggle";
 
@@ -7,7 +8,7 @@ export type PaletteItem = {
   id: string;
   label: string;
   hint: string;
-  /** "#id" scrolls, "http…" opens in a new tab, "copy:" copies, "theme:" switches. */
+  /** "/page" goes there, "http…" opens in a new tab, "copy:" copies, "theme:" switches. */
   action: string;
   keywords?: string;
 };
@@ -22,9 +23,21 @@ export function filterItems(items: PaletteItem[], query: string): PaletteItem[] 
   });
 }
 
+/** Moves focus to a part of a page once that page is there, so the next Tab continues from it. */
+function focusPart(id: string, tries = 40) {
+  const el = document.getElementById(id);
+  if (el) {
+    el.tabIndex = -1;
+    el.focus({ preventScroll: true });
+  } else if (tries) {
+    window.setTimeout(() => focusPart(id, tries - 1), 50);
+  }
+}
+
 export function CommandPalette({ items }: { items: PaletteItem[] }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const router = useRouter();
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const [note, setNote] = useState("");
@@ -78,16 +91,10 @@ export function CommandPalette({ items }: { items: PaletteItem[] }) {
       return;
     }
     close();
-    if (a.startsWith("#")) {
-      const target = document.getElementById(a.slice(1));
-      if (target) {
-        // Closing the dialog puts focus back on whatever opened it. Move it to the
-        // section instead, so the next Tab continues from where the page now is.
-        if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
-        target.focus({ preventScroll: true });
-        target.scrollIntoView();
-      }
-      history.replaceState(null, "", a);
+    if (a.startsWith("/")) {
+      router.push(a);
+      const part = a.split("#")[1];
+      if (part) focusPart(part);
     } else if (a.startsWith("theme:")) {
       applyTheme(a.slice(6) as "light" | "dark" | "system");
     } else {
@@ -112,7 +119,7 @@ export function CommandPalette({ items }: { items: PaletteItem[] }) {
     <dialog
       ref={dialog}
       className="palette"
-      aria-label="Jump to a section, project or link"
+      aria-label="Jump to a page, project or link"
       onClick={(e) => {
         if (e.target === dialog.current) close();
       }}
@@ -124,8 +131,8 @@ export function CommandPalette({ items }: { items: PaletteItem[] }) {
         aria-expanded="true"
         aria-controls={listId}
         aria-activedescendant={results[active] ? `${listId}-${results[active].id}` : undefined}
-        aria-label="Search sections, projects and links"
-        placeholder="Type a project, section or link"
+        aria-label="Search pages, projects and links"
+        placeholder="Type a page, project or link"
         value={query}
         onChange={(e) => {
           setQuery(e.target.value);

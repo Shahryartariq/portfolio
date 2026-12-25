@@ -1,8 +1,15 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { Analytics } from "@/components/Analytics";
+import { CommandPalette } from "@/components/CommandPalette";
+import { Footer } from "@/components/Footer";
+import { Header } from "@/components/Header";
+import { StatusProvider } from "@/components/LiveStatus";
+import { oldSections } from "@/data/pages";
 import { profile } from "@/data/profile";
 import { projects } from "@/data/projects";
+import { paletteItems } from "@/lib/palette";
+import { getStatuses } from "@/lib/status";
 import "./globals.css";
 
 const mona = localFont({
@@ -26,6 +33,9 @@ const geistMono = localFont({
 
 const title = `${profile.name} | Full-Stack Engineer in Islamabad`;
 const description = `${profile.name} is a full-stack engineer in Islamabad working across AI, blockchain and security in TypeScript, Next.js and Rust. ${projects.length} live projects.`;
+
+/** The saved project checks are on every page, so every page is made again at most every five minutes. */
+export const revalidate = 300;
 
 export const metadata: Metadata = {
   metadataBase: new URL(profile.siteUrl),
@@ -84,16 +94,21 @@ export const viewport: Viewport = {
 // Without JavaScript: show every experience entry (they can't be opened) and hide the controls that need scripts, so nothing on the page is a dead end.
 const noScriptCss =
   ".panel[hidden]{display:block!important}.panel+.panel{margin-top:1rem}" +
-  ".miner,.search-btn,.icon-btn,.js-only,.integrity,.skyline-bar .btn{display:none!important}";
+  ".miner,.search-btn,.icon-btn,.menu-btn,.js-only,.integrity,.skyline-bar .btn{display:none!important}" +
+  ".top .wrap{height:auto!important;padding-block:.6rem;flex-wrap:wrap}.nav{display:flex!important;position:static!important;flex-flow:row wrap!important;padding:0!important;border:0!important;box-shadow:none!important}.home-stage{display:none!important}";
 
 // Applies the saved theme before first paint, so there is no flash.
 const themeScript = `try{var t=localStorage.getItem("portfolio:theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}`;
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+// The site used to be one page, so links to its sections, such as /#opensource, are still
+// around. This sends them to the page the section moved to before anything is drawn.
+const oldLinksScript = `if(location.pathname==="/"){var p=${JSON.stringify(oldSections)}[location.hash.slice(1)];if(p)location.replace(p)}`;
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${mona.variable} ${geistMono.variable}`} suppressHydrationWarning>
+    <html lang="en" data-scroll-behavior="smooth" className={`${mona.variable} ${geistMono.variable}`} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: themeScript + ";" + oldLinksScript }} />
         <noscript>
           <style dangerouslySetInnerHTML={{ __html: noScriptCss }} />
         </noscript>
@@ -102,7 +117,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <a className="skip" href="#main">
           Skip to content
         </a>
-        {children}
+        <StatusProvider initial={await getStatuses()}>
+          <Header />
+          {children}
+          <Footer />
+          <CommandPalette items={paletteItems} />
+        </StatusProvider>
         <Analytics />
       </body>
     </html>

@@ -1,35 +1,183 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { oldSections, pages, projectPath } from "../../src/data/pages";
+import { projects } from "../../src/data/projects";
 
-test.describe("home", () => {
-  test("shows the hero, chain, projects and contact without errors", async ({ page }) => {
+const projectPaths = projects.map((p) => projectPath(p.slug));
+const everyPath = ["/", ...pages.map((p) => p.path), ...projectPaths];
+/** One of each kind of page, for the slower checks. */
+const kinds = ["/", ...pages.map((p) => p.path), "/projects/barabar", "/projects/listzero"];
+
+test.describe("pages", () => {
+  test("the home page is the short version, and leads to every other page", async ({ page }) => {
     const errors: string[] = [];
     page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
     page.on("pageerror", (e) => errors.push(e.message));
     await page.goto("/");
-
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Muhammad Shehryar Tariq");
-    await expect(page.locator(".hero-now")).toContainText("Full Stack Developer at VisionTech");
-    await expect(page.getByRole("tab")).toHaveCount(8);
-    await expect(page.getByTestId("pending-block")).toHaveCount(0);
-    await expect(page.locator(".hero-now")).toContainText("All 14 of my projects are live right now.");
-    await expect(page.getByRole("link", { name: "shahryartariq57@gmail.com" })).toHaveAttribute(
-      "href",
-      "mailto:shahryartariq57@gmail.com",
-    );
+    await expect(page.locator(".proof")).toContainText("14 products");
+    await expect(page.locator(".proof")).toContainText("built by me, every one live");
+    await expect(page.locator("article .work-name")).toHaveText([/^Barabar/, /^Satscope/, /^Bitebox/]);
+    await expect(page.locator(".home-jobs h3").first()).toHaveText("VisionTech");
+    await expect(page.locator(".home-fixes .oss-merged")).toHaveText(["2 merged", "Merged", "3 merged", "Merged"]);
+    const main = page.locator("main");
+    for (const [name, url] of [
+      ["See my projects", "/projects"],
+      ["Contact me", "/contact"],
+      [/See all 14 projects/, "/projects"],
+      [/See all 13 pull requests/, "/open-source"],
+      ["See my full experience", "/experience"],
+      ["Send a message", "/contact"],
+    ] as const) {
+      await expect(main.getByRole("link", { name })).toHaveAttribute("href", url);
+    }
     expect(errors).toEqual([]);
   });
 
-  test("verifies the experience timeline in the browser", async ({ page }) => {
+  test("every page opens without errors, with one h1 and its own title and address", async ({ page }) => {
+    test.slow();
+    const errors: string[] = [];
+    page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+    page.on("pageerror", (e) => errors.push(e.message));
+    const titles = new Set<string>();
+    const descriptions = new Set<string>();
+    for (const path of everyPath) {
+      expect((await page.goto(path))?.status(), path).toBe(200);
+      await expect(page.locator("h1"), path).toHaveCount(1);
+      const url = path === "/" ? "https://shehryartariq.me" : `https://shehryartariq.me${path}`;
+      await expect(page.locator('link[rel="canonical"]'), path).toHaveAttribute("href", url);
+      await expect(page.locator('meta[property="og:url"]'), path).toHaveAttribute("content", url);
+      titles.add(await page.title());
+      descriptions.add((await page.locator('meta[name="description"]').getAttribute("content"))!);
+      expect(errors, path).toEqual([]);
+    }
+    expect(titles.size).toBe(everyPath.length);
+    expect(descriptions.size).toBe(everyPath.length);
+    expect(titles).toContain("Barabar | Muhammad Shehryar Tariq");
+  });
+
+  test("the menu opens each page and marks where you are", async ({ page, isMobile }) => {
     await page.goto("/");
+    const nav = page.getByRole("navigation", { name: "Pages", exact: true });
+    const menu = page.getByRole("button", { name: "Menu" });
+    if (!isMobile) await expect(menu).toBeHidden();
+    for (const p of pages) {
+      if (isMobile) {
+        await expect(nav).toBeHidden();
+        await menu.click();
+        await expect(menu).toHaveAttribute("aria-expanded", "true");
+      }
+      await nav.getByRole("link", { name: p.label, exact: true }).click();
+      await expect(page).toHaveURL(new RegExp(`${p.path}$`));
+      await expect(page).toHaveTitle(`${p.title} | Muhammad Shehryar Tariq`);
+      await expect(page.locator("nav.nav [aria-current=page]")).toHaveText(p.label);
+      // A new page starts at its top.
+      await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+    }
+    if (isMobile) {
+      await menu.click();
+      await page.keyboard.press("Escape");
+      await expect(nav).toBeHidden();
+      await expect(menu).toBeFocused();
+      await menu.click();
+      await page.locator("footer").click();
+      await expect(nav).toBeHidden();
+    }
+  });
+
+  test("links to the old single page still arrive at the right place", async ({ page }) => {
+    for (const [old, now] of Object.entries(oldSections)) {
+      await page.goto("about:blank");
+      await page.goto(`/#${old}`);
+      await expect(page).toHaveURL(new RegExp(`${now}$`));
+      const part = now.split("#")[1];
+      if (part) await expect(page.locator(`#${part}`)).toBeInViewport();
+    }
+    // Any other part of the home page is left alone.
+    await page.goto("/#main");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Muhammad Shehryar Tariq");
+  });
+
+  test("a project opens its own page, which leads on to the next", async ({ page }) => {
+    await page.goto("/projects");
+    // The link covers the whole panel, so a click on the picture lands on it.
+    await page.locator("article", { hasText: "Barabar" }).locator("img").click({ force: true });
+    await expect(page).toHaveURL(/\/projects\/barabar$/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Split bills with friends and see who pays whom");
+    const main = page.locator("main");
+    await expect(main.getByRole("link", { name: /Open Barabar/ })).toHaveAttribute("href", "https://usebarabar.com");
+    await expect(main.getByRole("link", { name: /See the code/ })).toHaveCount(0);
+    await main.getByRole("link", { name: /Next project: Satscope/ }).click();
+    await expect(page).toHaveURL(/\/projects\/satscope$/);
+    await expect(main.getByRole("link", { name: /See the code/ })).toHaveAttribute(
+      "href",
+      "https://github.com/Shahryartariq/satscope",
+    );
+    await main.getByRole("link", { name: "All projects" }).click();
+    await expect(page).toHaveURL(/\/projects$/);
+    expect((await page.goto("/projects/nope"))?.status()).toBe(404);
+  });
+
+  test("Barabar's page splits the same bill two ways", async ({ page }) => {
+    await page.goto("/projects/barabar");
+    const shares = page.locator(".split-bars b");
+    await expect(shares).toHaveText(["Rs 1,265", "Rs 1,265", "Rs 1,955"]);
+    await page.getByRole("button", { name: "Equally" }).click();
+    await expect(shares).toHaveText(["Rs 1,495", "Rs 1,495", "Rs 1,495"]);
+    await page.getByRole("button", { name: "By who had what" }).click();
+    await expect(shares).toHaveText(["Rs 1,265", "Rs 1,265", "Rs 1,955"]);
+  });
+
+  test("project screens load, in the theme of the page", async ({ page }) => {
+    test.slow();
+    await page.emulateMedia({ colorScheme: "light" });
+    for (const path of projectPaths) {
+      await page.goto(path);
+      const pictures = page.locator("main img:visible");
+      expect(await pictures.count(), path).toBeGreaterThan(1);
+      for (const picture of await pictures.all()) {
+        await picture.scrollIntoViewIfNeeded();
+        await expect.poll(() => picture.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth), path).toBeGreaterThan(0);
+      }
+    }
+    await page.goto("/projects/barabar");
+    await expect(page.locator(".project-hero > .screen .only-light")).toBeVisible();
+    await expect(page.locator(".project-hero > .screen .only-dark")).toBeHidden();
+    // The theme button wins over the device: one press is light, the next is dark.
+    const button = page.getByRole("button", { name: /Change theme/ });
+    await button.click();
+    await button.click();
+    await expect(page.locator(".project-hero > .screen .only-dark")).toBeVisible();
+    await expect(page.locator(".project-hero > .screen .only-light")).toBeHidden();
+  });
+
+  test("picking an area on the home page changes the 3D object", async ({ page }) => {
+    await page.goto("/");
+    const stage = page.locator(".stage3d");
+    for (const [name, shape] of [["AI", "ai"], ["Security", "security"], ["Full-stack", "fullstack"], ["Blockchain", "blockchain"]]) {
+      const button = page.locator(".home-areas").getByRole("button", { name, exact: true });
+      await button.click();
+      await expect(button).toHaveAttribute("aria-pressed", "true");
+      await expect(stage).toHaveAttribute("data-shape", shape);
+    }
+    // It stays on the choice instead of playing on.
+    await page.waitForTimeout(4200);
+    await expect(stage).toHaveAttribute("data-shape", "blockchain");
+    await expect(page.locator(".home-say")).toContainText("Wallet tools");
+  });
+
+  test("verifies the experience timeline in the browser", async ({ page }) => {
+    await page.goto("/experience");
     await page.getByRole("button", { name: "Check it in your browser" }).click();
     await expect(page.locator(".verify-result")).toContainText("Intact. Your browser rehashed all 8 steps");
     await expect(page.locator(".link[data-check=ok]")).toHaveCount(7);
   });
 
   test("explorer opens on the newest block and switches with clicks and arrow keys", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/experience");
     const panel = page.getByRole("tabpanel");
+    await expect(page.getByRole("tab")).toHaveCount(8);
+    await expect(page.getByTestId("pending-block")).toHaveCount(0);
     await expect(page.getByRole("tab", { selected: true })).toContainText("VisionTech");
     await expect(panel).toContainText("Feb 2026 to now");
     await page.getByRole("tab", { name: /Own work/ }).click();
@@ -46,7 +194,7 @@ test.describe("home", () => {
 
   test("mines a visitor's message and builds the email", async ({ page }) => {
     test.setTimeout(90_000);
-    await page.goto("/");
+    await page.goto("/contact");
     await page.getByRole("button", { name: "Do the work and send" }).click();
     await expect(page.locator(".field-error")).toHaveText("Add your name so I know who the message is from.");
     await expect(page.getByLabel("Your name")).toBeFocused();
@@ -80,7 +228,7 @@ test.describe("home", () => {
   test("a message too long for a mail link is copied instead of lost", async ({ page, context }) => {
     test.setTimeout(90_000);
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-    await page.goto("/");
+    await page.goto("/contact");
     const message = "We have a role for you. ".repeat(60).trim();
     await page.getByLabel("Your name").fill("Ayesha");
     await page.getByLabel("Message", { exact: true }).fill(message);
@@ -111,7 +259,7 @@ test.describe("home", () => {
         }
       };
     });
-    await page.goto("/");
+    await page.goto("/contact");
     await page.getByLabel("Your name").fill("Ayesha");
     await page.getByLabel("Message", { exact: true }).fill("Hello");
     const send = page.getByRole("button", { name: "Do the work and send" });
@@ -138,25 +286,29 @@ test.describe("home", () => {
       sites.skycast = { ...sites.skycast, state: "down", ms: null };
       await route.fulfill({ json: sites });
     });
-    await page.goto("/");
+    await page.goto("/projects");
     await expect(page.getByTestId("down-skycast")).toHaveText("Not responding");
     await expect(page.locator("[data-testid^=down-]")).toHaveCount(1);
     // The headline doesn't claim more than the checks show.
     await expect(page.locator("#projects-title")).toHaveText("I shipped 14 products. 13 are live right now.");
     await expect(page.locator(".status-line")).toContainText("13 of 14 up");
     await expect(page.locator(".status-line")).not.toContainText("Nov 11");
-    await expect(page.locator(".hero-now")).toContainText("13 of my 14 projects are live right now.");
+    // The project's own page and the home page say the same.
+    await page.goto("/projects/skycast");
+    await expect(page.locator("main").getByTestId("down-skycast")).toHaveText("Not responding");
+    await page.goto("/");
+    await expect(page.locator(".proof")).toContainText("built by me, 13 live right now");
   });
 
   test("keeps the saved status, with its date, when a new check isn't possible", async ({ page }) => {
     await page.route("**/api/status", (route) => route.abort());
-    await page.goto("/");
+    await page.goto("/projects");
     await expect(page.locator(".status-line")).toHaveText(/14 of 14 up\s*Last checked Nov 11, 07:00 UTC/);
   });
 
   test("tapping a building on a phone shows its day", async ({ page, isMobile }) => {
     test.skip(!isMobile, "a mouse hovers instead");
-    await page.goto("/");
+    await page.goto("/open-source");
     const canvas = page.locator(".skyline-canvas");
     await canvas.scrollIntoViewIfNeeded();
     await expect(page.locator(".skyline")).toHaveAttribute("data-ready", "true", { timeout: 15_000 });
@@ -178,10 +330,11 @@ test.describe("home", () => {
     expect(tip.x + tip.width).toBeLessThanOrEqual(page.viewportSize()!.width);
   });
 
-  test("has no internal links to client systems", async ({ page }) => {
-    await page.goto("/");
-    const hrefs = await page.locator("a[href]").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
-    expect(hrefs.some((h) => h?.includes("srbtest") || h?.includes("ameeqcode.com"))).toBe(false);
+  test("has no internal links to client systems", async ({ request }) => {
+    for (const path of everyPath) {
+      const html = await (await request.get(path)).text();
+      expect(html, path).not.toMatch(/srbtest|ameeqcode\.com/);
+    }
   });
 
   test("the hero name doesn't shift the layout when the canvas takes over", async ({ page }) => {
@@ -202,7 +355,7 @@ test.describe("home", () => {
   });
 
   test("the 3D object follows the area in view", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/about");
     const stage = page.locator(".stage3d");
     await expect(stage).toHaveAttribute("data-shape", "core");
     for (const id of ["fullstack", "ai", "blockchain", "security"]) {
@@ -220,9 +373,10 @@ test.describe("home", () => {
     test.skip(isMobile, "mouse interaction");
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
-    await page.goto("/");
+    await page.goto("/about");
     await expect(page.locator(".stage3d")).toHaveAttribute("data-ready", "true", { timeout: 10_000 });
     await expect(page.locator(".stage3d-hint")).toContainText("Drag to spin it");
+    await page.locator(".stage3d-canvas").evaluate((c) => c.scrollIntoView({ block: "center", behavior: "instant" }));
     const box = (await page.locator(".stage3d-canvas").boundingBox())!;
     const cx = box.x + box.width / 2;
     const cy = box.y + box.height / 2;
@@ -238,7 +392,7 @@ test.describe("home", () => {
   });
 
   test("GitHub skyline shows the stats, a 3D city and an STL download", async ({ page, isMobile }) => {
-    await page.goto("/");
+    await page.goto("/open-source");
     const section = page.locator("#skyline");
     await expect(section.getByRole("heading", { name: "A year on GitHub, in 3D" })).toBeVisible();
     await expect(section.locator(".skyline-stats")).toContainText("1,323");
@@ -272,21 +426,19 @@ test.describe("home", () => {
   });
 
   test("projects lead with Barabar and show a real screen of every product", async ({ page }) => {
-    await page.goto("/");
-    const section = page.locator("#projects");
-    await expect(section.getByRole("heading", { level: 2 })).toHaveText("I shipped 14 products. Every one is live.");
+    await page.goto("/projects");
+    const section = page.locator("main");
+    await expect(section.getByRole("heading", { level: 1 })).toHaveText("I shipped 14 products. Every one is live.");
     await expect(section.locator(".show-lead")).toContainText("13 of them have tests and public code");
     const panels = section.locator("article");
     await expect(panels.locator(".work-name")).toHaveText([/^Barabar/, /^Satscope/, /^Authforge/, /^Bitebox/]);
     await expect(section.locator(".work-more li")).toHaveCount(10);
     await expect(panels.nth(1).locator(".work-name")).toContainText("Blockchain, Security, Full-stack");
-    // Barabar's code is private, so it only has a link to the app.
-    await expect(panels.first().getByRole("link")).toHaveCount(1);
-    await expect(panels.first().getByRole("link", { name: /Open Barabar/ })).toHaveAttribute("href", "https://usebarabar.com");
-    await expect(panels.nth(1).getByRole("link", { name: /Code of Satscope/ })).toHaveAttribute(
-      "href",
-      "https://github.com/Shahryartariq/satscope",
-    );
+    // Each product has one link to its page and one straight to the live app.
+    for (const p of projects) {
+      await expect(section.locator(`a[href="${projectPath(p.slug)}"]`), p.name).toHaveCount(1);
+      await expect(section.locator(`a[href="${p.url}"]`), p.name).toHaveCount(1);
+    }
     // Every picture loads once it is scrolled to.
     const pictures = section.locator("img");
     await expect(pictures).toHaveCount(14);
@@ -298,9 +450,9 @@ test.describe("home", () => {
   });
 
   test("open source leads with the merged work and keeps what is in review apart", async ({ page }) => {
-    await page.goto("/");
-    const section = page.locator("#opensource");
-    await expect(section.getByRole("heading", { level: 2 })).toHaveText("My work is in Material UI and Ant Design");
+    await page.goto("/open-source");
+    const section = page.locator("main");
+    await expect(section.getByRole("heading", { level: 1 })).toHaveText("My work is in Material UI and Ant Design");
     await expect(section.locator(".show-lead")).toContainText("8 of my pull requests are merged across 5 open source projects");
     const cards = section.locator("article");
     await expect(cards).toHaveCount(5);
@@ -321,8 +473,8 @@ test.describe("home", () => {
   });
 
   test("the large open source fixes show the bug, then put the fix on by themselves", async ({ page }) => {
-    await page.goto("/");
-    const panels = await page.locator("#opensource .show-panel").all();
+    await page.goto("/open-source");
+    const panels = await page.locator(".oss .show-panel").all();
     // Both first: on a wide screen they are side by side, so they start together.
     for (const panel of panels) await expect(panel).toHaveAttribute("data-fixed", "false");
     for (const panel of panels) {
@@ -332,7 +484,7 @@ test.describe("home", () => {
   });
 
   test("before and after can be switched by hand, and then stay put", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/open-source");
     const flip = page.getByRole("group", { name: "Material UI, before and after my fix" });
     await flip.getByRole("button", { name: "Before" }).press("Enter");
     await expect(page.getByRole("img", { name: /Ten empty boxes/ })).toBeVisible();
@@ -342,7 +494,7 @@ test.describe("home", () => {
     await flip.getByRole("button", { name: "After" }).press("Enter");
     await expect(page.getByRole("img", { name: /Ten bars of blue/ })).toBeVisible();
 
-    const ant = page.locator("#opensource .show-panel", { hasText: "Ant Design" });
+    const ant = page.locator(".oss .show-panel", { hasText: "Ant Design" });
     await ant.getByRole("button", { name: "Before" }).click();
     await expect(ant.getByText("The steps of the tour")).toBeHidden();
     await ant.getByRole("button", { name: "After" }).click();
@@ -354,50 +506,55 @@ test.describe("home", () => {
     page.on("pageerror", (e) => errors.push(e.message));
     await page.setViewportSize({ width: 320, height: 800 });
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto("/");
-    for (const panel of await page.locator("#opensource .show-panel").all()) await expect(panel).toHaveAttribute("data-fixed", "true");
-    for (const part of await page.locator("#opensource [data-watch]").all()) await expect(part).toHaveCSS("opacity", "1");
+    await page.goto("/open-source");
+    for (const panel of await page.locator(".oss .show-panel").all()) await expect(panel).toHaveAttribute("data-fixed", "true");
+    for (const part of await page.locator(".oss [data-watch]").all()) await expect(part).toHaveCSS("opacity", "1");
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
     expect(errors).toEqual([]);
   });
 
   test("does not scroll sideways at any common width", async ({ page }) => {
-    await page.goto("/");
-    // Phones, both ways round a tablet, and each side of the point where the menu appears.
-    for (const width of [320, 390, 768, 820, 1000, 1001, 1024, 1366]) {
-      await page.setViewportSize({ width, height: 860 });
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-      expect(overflow, `at ${width}px`).toBeLessThanOrEqual(0);
+    test.slow();
+    for (const path of everyPath) {
+      await page.goto(path);
+      // Phones, both ways round a tablet, and each side of the point where the menu button appears.
+      for (const width of [320, 390, 600, 768, 860, 861, 1024, 1366]) {
+        await page.setViewportSize({ width, height: 860 });
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        expect(overflow, `${path} at ${width}px`).toBeLessThanOrEqual(0);
+      }
     }
   });
 
   for (const scheme of ["dark", "light"] as const) {
-    test(`passes axe in ${scheme} mode`, async ({ page }) => {
-      // The scan reads every element on a long page, so it needs longer when tests share the processor.
-      test.slow();
-      await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
-      await page.goto("/");
-      await page.getByRole("tab", { name: /AmeeqCode/ }).click();
-      const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
-      expect(results.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
-    });
+    for (const path of kinds) {
+      test(`${path} passes axe in ${scheme} mode`, async ({ page, isMobile }) => {
+        test.slow();
+        await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+        await page.goto(path);
+        if (path === "/experience") await page.getByRole("tab", { name: /AmeeqCode/ }).click();
+        if (isMobile) await page.getByRole("button", { name: "Menu" }).click();
+        const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+        expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`)).toEqual([]);
+      });
+    }
   }
 });
 
 test.describe("command palette", () => {
   test.skip(({ isMobile }) => isMobile, "keyboard shortcut is a desktop feature");
 
-  test("opens with Ctrl+K, filters and jumps to a section", async ({ page }) => {
+  test("opens with Ctrl+K, filters and jumps to a part of another page", async ({ page }) => {
     await page.goto("/");
     await page.keyboard.press("Control+k");
-    const box = page.getByRole("combobox", { name: "Search sections, projects and links" });
+    const box = page.getByRole("combobox", { name: "Search pages, projects and links" });
     await expect(box).toBeFocused();
     await box.fill("client work");
     await expect(page.getByRole("option").first()).toContainText("Client work");
     await expect(page.getByRole("option").first()).toHaveAttribute("aria-selected", "true");
     await page.keyboard.press("Enter");
     await expect(page.locator("dialog.palette")).not.toBeVisible();
-    await expect(page).toHaveURL(/#clients$/);
+    await expect(page).toHaveURL(/\/experience#clients$/);
     // Focus moves with the jump, so the next Tab continues from that section.
     await expect(page.locator("#clients")).toBeFocused();
     await page.keyboard.press("Tab");
@@ -428,7 +585,8 @@ test.describe("command palette", () => {
     await page.getByRole("combobox").fill("github skyline");
     await expect(page.getByRole("option")).toHaveCount(1);
     await page.keyboard.press("Enter");
-    await expect(page).toHaveURL(/#skyline$/);
+    await expect(page).toHaveURL(/\/open-source#skyline$/);
+    await expect(page.locator("#skyline")).toBeInViewport();
   });
 
   test("opens from the header button and closes with Escape", async ({ page }) => {
@@ -478,7 +636,7 @@ test("the browser bar takes the colour of the chosen theme", async ({ page }) =>
   expect((await colours()).sort()).toEqual(["#0a1a2f", "#edf1f6"]);
 });
 
-test("unknown pages show the 404 with working ways back", async ({ page, isMobile }) => {
+test("unknown pages show the 404 with working ways back", async ({ page }) => {
   const res = await page.goto("/nope");
   expect(res?.status()).toBe(404);
   await expect(page).toHaveTitle("Page not found | Muhammad Shehryar Tariq");
@@ -488,35 +646,23 @@ test("unknown pages show the 404 with working ways back", async ({ page, isMobil
   expect(robots.length).toBeGreaterThan(0);
   expect(robots.every((r) => r?.includes("noindex"))).toBe(true);
   await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
-  // Header links lead back to the home page's sections, and there is no dead search button.
+  // The menu and the search still work from here.
   const hrefs = await page.locator("header a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
-  expect(hrefs).toEqual(["/", "/#fullstack", "/#projects", "/#skyline", "/#experience", "/#clients", "/#opensource", "/#about", "/#contact"]);
-  await expect(page.getByRole("button", { name: /Jump to/ })).toHaveCount(0);
-  if (!isMobile) {
-    await page.getByRole("link", { name: "Projects", exact: true }).click();
-    await expect(page).toHaveURL(/\/#projects$/);
-    await expect(page.locator("#projects")).toBeInViewport();
-    await page.goto("/nope");
-  }
+  expect(hrefs).toEqual(["/", ...pages.map((p) => p.path)]);
+  await expect(page.getByRole("button", { name: /Jump to/ })).toBeVisible();
+  await page.getByRole("link", { name: "See my projects" }).click();
+  await expect(page).toHaveURL(/\/projects$/);
+  await expect(page).toHaveTitle("Projects | Muhammad Shehryar Tariq");
+  await page.goto("/nope");
   await page.getByRole("link", { name: "Go to the home page" }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Muhammad Shehryar Tariq");
 });
 
-test("the header lists the sections in page order", async ({ page, isMobile }) => {
-  test.skip(isMobile, "the section links are in the command palette on phones");
-  await page.goto("/");
-  const nav = await page.locator("nav.nav a").evaluateAll((as) => as.map((a) => a.getAttribute("href")!.slice(1)));
-  const onPage = await page.locator("main section[id]").evaluateAll((s) => s.map((x) => x.id));
-  expect(onPage.filter((id) => nav.includes(id))).toEqual(nav);
-  await page.getByRole("link", { name: "Activity", exact: true }).click();
-  await expect(page.locator("#skyline")).toBeInViewport();
-});
-
 test("copying the email says so, and falls back when the clipboard is blocked", async ({ page, context, browserName }) => {
   test.skip(browserName !== "chromium", "clipboard permissions are Chromium-only in Playwright");
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  await page.goto("/");
+  await page.goto("/contact");
   await page.getByRole("button", { name: "Copy email" }).click();
   await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("shahryartariq57@gmail.com");
@@ -533,19 +679,32 @@ test("copying the email says so, and falls back when the clipboard is blocked", 
 test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
 
-  test("shows all of the experience and no dead controls", async ({ page }) => {
+  test("shows every page's content, an open menu and no dead controls", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Muhammad Shehryar Tariq");
+    await expect(page.getByRole("navigation", { name: "Pages", exact: true }).getByRole("link")).toHaveCount(pages.length);
+    await expect(page.getByRole("navigation", { name: "Pages", exact: true }).getByRole("link", { name: "Contact" })).toBeVisible();
+    for (const dead of [".search-btn", ".menu-btn", ".home-stage"]) await expect(page.locator(dead)).toBeHidden();
+    for (const part of await page.locator("[data-watch]").all()) await expect(part).toHaveCSS("opacity", "1");
+
+    await page.goto("/experience");
     await expect(page.locator(".panel:visible")).toHaveCount(8);
+
+    await page.goto("/contact");
     await expect(page.locator("form.miner")).toBeHidden();
     await expect(page.getByRole("button", { name: "Copy email" })).toBeHidden();
-    await expect(page.locator(".search-btn")).toBeHidden();
     await expect(page.getByRole("link", { name: "shahryartariq57@gmail.com" })).toBeVisible();
-    await expect(page.locator(".heatmap")).toBeVisible();
+
+    await page.goto("/projects/barabar");
+    await expect(page.locator(".split-seg")).toBeHidden();
+    await expect(page.locator(".split-bars")).toContainText("Rs 1,955");
+    for (const part of await page.locator("[data-watch]").all()) await expect(part).toHaveCSS("opacity", "1");
+
     // The open source fixes are shown as they are now, without the switch that needs scripts.
+    await page.goto("/open-source");
+    await expect(page.locator(".heatmap")).toBeVisible();
     await expect(page.getByText("The steps of the tour")).toBeVisible();
     await expect(page.locator(".oss-flip:visible")).toHaveCount(0);
-    await expect(page.locator(".stage-pull")).toBeHidden();
   });
 });
 
@@ -554,17 +713,29 @@ test("prints with dark text, every job and no interactive leftovers", async ({ p
   await page.goto("/");
   const ink = await page.evaluate(() => getComputedStyle(document.body).color);
   expect(ink).toBe("rgb(10, 26, 47)");
-  await expect(page.locator(".panel:visible")).toHaveCount(8);
-  // Paper shows the open source fixes as they are now, even if they haven't played yet.
-  await expect(page.locator("#opensource article:visible")).toHaveCount(5);
-  await expect(page.locator("#opensource .show-panel").first()).toHaveAttribute("data-fixed", "false");
-  await expect(page.getByText("The steps of the tour")).toBeVisible();
-  await expect(page.locator(".oss-flip:visible")).toHaveCount(0);
-  await expect(page.locator(".stage-pull")).toBeHidden();
   await expect(page.locator("header.top")).toBeHidden();
-  await expect(page.locator("form.miner")).toBeHidden();
+  await expect(page.locator(".home-stage")).toBeHidden();
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   expect(await page.evaluate(() => getComputedStyle(document.querySelector("h1")!).color)).toBe("rgb(10, 26, 47)");
+
+  await page.goto("/experience");
+  await expect(page.locator(".panel:visible")).toHaveCount(8);
+
+  // Paper shows the open source fixes as they are now, even if they haven't played yet.
+  await page.goto("/open-source");
+  await expect(page.locator(".oss article:visible")).toHaveCount(5);
+  await expect(page.locator(".oss .show-panel").first()).toHaveAttribute("data-fixed", "false");
+  await expect(page.getByText("The steps of the tour")).toBeVisible();
+  await expect(page.locator(".oss-flip:visible")).toHaveCount(0);
+
+  await page.goto("/contact");
+  await expect(page.locator("form.miner")).toBeHidden();
+
+  // White paper gets the light screens, and every part of the page.
+  await page.goto("/projects/barabar");
+  await expect(page.locator(".project-hero > .screen .only-light")).toBeVisible();
+  await expect(page.locator(".project-hero > .screen .only-dark")).toBeHidden();
+  for (const part of await page.locator(".project-part").all()) await expect(part).toHaveCSS("opacity", "1");
 });
 
 test("serves SEO files and security headers", async ({ request }) => {
@@ -605,8 +776,9 @@ test("serves SEO files and security headers", async ({ request }) => {
   expect(graph[0].dateModified).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   expect(graph[1].knowsAbout).toEqual(expect.arrayContaining(["Artificial intelligence", "Blockchain", "Cyber security"]));
   // Every block's details are in the HTML, not just the selected one.
-  expect(html).toContain("University of Sargodha");
-  expect(html).toContain("LC Management");
+  const experience = await (await request.get("/experience")).text();
+  expect(experience).toContain("University of Sargodha");
+  expect(experience).toContain("LC Management");
   const llms = await (await request.get("/llms.txt")).text();
   expect(llms).toContain("# Muhammad Shehryar Tariq");
   expect(llms).toContain("VisionTech, Full Stack Developer (Feb 2026 to now)");
@@ -615,7 +787,24 @@ test("serves SEO files and security headers", async ({ request }) => {
   expect((await request.get("/twitter-image")).headers()["content-type"]).toBe("image/png");
   expect(html).toContain('<link rel="canonical" href="https://shehryartariq.me"');
   expect((await request.get("/robots.txt")).ok()).toBe(true);
-  expect(await (await request.get("/sitemap.xml")).text()).toContain("https://shehryartariq.me/");
-  const og = await request.get("/opengraph-image");
-  expect(og.headers()["content-type"]).toBe("image/png");
+  const sitemap = await (await request.get("/sitemap.xml")).text();
+  for (const path of everyPath.slice(1)) {
+    expect(sitemap).toContain(`<loc>https://shehryartariq.me${path}</loc>`);
+    expect(llms).toContain(`https://shehryartariq.me${path}`);
+  }
+  expect(sitemap.match(/<loc>/g)).toHaveLength(everyPath.length);
+  // Every page has a picture of its own for link previews.
+  for (const path of everyPath) {
+    const own = await (await request.get(path)).text();
+    for (const tag of ["og:image", "twitter:image"]) {
+      const src = own.match(new RegExp(`<meta (?:property|name)="${tag}" content="([^"]*)"`))?.[1];
+      expect(src, `${path} ${tag}`).toContain(`https://shehryartariq.me${path === "/" ? "" : path}/`);
+      const image = await request.get(new URL(src!).pathname);
+      expect(image.headers()["content-type"], src).toBe("image/png");
+    }
+  }
+  // Structured data on a project's page: the app, and where the page sits.
+  const barabar = await (await request.get("/projects/barabar")).text();
+  expect(barabar).toContain('"@type":"BreadcrumbList"');
+  expect(barabar).toContain('"@type":"SoftwareApplication"');
 });

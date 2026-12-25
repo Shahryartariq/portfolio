@@ -9,7 +9,11 @@ import { contributions, mergedText, pullsLink, starsText, statusText } from "@/d
 import { projects, publicCode } from "@/data/projects";
 import { alphaOf, tourRows } from "@/data/pull-demos";
 import { screens } from "@/data/screens";
-import { SECTIONS } from "@/components/Header";
+import { oldSections, pages, projectPath } from "@/data/pages";
+import { projectPages } from "@/data/project-pages";
+import { bill } from "@/components/BillSplit";
+import { paletteItems } from "@/lib/palette";
+import { page, pageMetadata } from "@/lib/page-metadata";
 import { asText, looksLikeEmail, mailLink, MAILTO_MAX, MESSAGE_MAX, type MessageBlock } from "@/lib/mine-message";
 import { check, classify, getFreshStatuses, getStatuses, reachable } from "@/lib/status";
 import { checkedLabel, countUp, isStale, secondsLeft, STATUS_TTL_MS, type Statuses } from "@/lib/status-shared";
@@ -225,11 +229,57 @@ describe("message block", () => {
   });
 });
 
-describe("navigation", () => {
-  it("lists every section once, with the skyline included", () => {
-    const ids = SECTIONS.map((s) => s.id);
+describe("pages", () => {
+  const paths = ["/", ...pages.map((p) => p.path), ...projects.map((p) => projectPath(p.slug))];
+
+  it("gives every page its own address, title and a description that fits a search result", () => {
+    expect(new Set(paths).size).toBe(paths.length);
+    expect(new Set(pages.map((p) => p.title)).size).toBe(pages.length);
+    for (const p of pages) expect(p.description.length, p.path).toBeLessThanOrEqual(160);
+    for (const p of projects) expect(p.pitch.length, p.name).toBeLessThanOrEqual(160);
+  });
+
+  it("points each page's canonical address and preview at itself", () => {
+    const m = pageMetadata(page("/open-source"));
+    expect(m.alternates?.canonical).toBe("/open-source");
+    expect(m.openGraph).toMatchObject({ url: "/open-source", title: "Open source | Muhammad Shehryar Tariq" });
+  });
+
+  it("sends every section of the old single page to a page that exists", () => {
+    const old = ["fullstack", "ai", "blockchain", "security", "projects", "skyline", "experience", "clients", "opensource", "about", "contact"];
+    expect(Object.keys(oldSections)).toEqual(old);
+    for (const to of Object.values(oldSections)) expect(paths).toContain(to.split("#")[0]);
+  });
+
+  it("finds every page and project in Jump to, once", () => {
+    const ids = paletteItems.map((i) => i.id);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(ids).toEqual(["fullstack", "projects", "skyline", "experience", "clients", "opensource", "about", "contact"]);
+    const actions = paletteItems.map((i) => i.action);
+    for (const path of paths) expect(actions.filter((a) => a === path), path).toHaveLength(1);
+  });
+});
+
+describe("project pages", () => {
+  it("has a full page for every project", () => {
+    expect(Object.keys(projectPages).sort()).toEqual(projects.map((p) => p.slug).sort());
+    for (const p of projects) {
+      const { intro, facts, sections } = projectPages[p.slug];
+      expect(intro.length, p.name).toBeGreaterThan(60);
+      expect(facts, p.name).toHaveLength(4);
+      expect(sections.length, p.name).toBeGreaterThanOrEqual(3);
+      expect(sections.some((s) => s.kind === "pairs" && s.title === "How it is put together"), p.name).toBe(true);
+    }
+  });
+
+  it("never claims tests or public code for Barabar, because its code is private", () => {
+    expect(JSON.stringify(projectPages.barabar)).not.toMatch(/\btests?\b|\bCI\b|GitHub|open source/i);
+  });
+
+  it("splits Barabar's example bill to the rupee, both ways", () => {
+    const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
+    expect(sum(bill.equally)).toBe(bill.total);
+    expect(sum(bill.byItem)).toBe(bill.total);
+    expect(bill.equally[0] - bill.byItem[0]).toBe(230);
   });
 });
 
