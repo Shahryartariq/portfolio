@@ -7,7 +7,7 @@ export const profile = {
   email: "shahryartariq57@gmail.com",
   siteUrl: process.env.SITE_URL ?? "https://shehryartariq.me",
   lede:
-    "I build web apps in TypeScript and Rust: Bitcoin wallet tools, auth systems, document workflows for banks and legal teams. Everything I ship has tests, CI and a live URL.",
+    "I build web apps in TypeScript and Rust: Bitcoin wallet tools, auth systems, document workflows for banks and legal teams. Every product here is live, and you can open it right now.",
   links: {
     github: "https://github.com/Shahryartariq",
     linkedin: "https://www.linkedin.com/in/muhammadshehryartariq/",
