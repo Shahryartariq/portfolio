@@ -6,8 +6,9 @@ import { filterItems, type PaletteItem } from "@/components/CommandPalette";
 import { chainData } from "@/data/chain";
 import { clients } from "@/data/clients";
 import { contributions, mergedText, pullsLink, starsText, statusText } from "@/data/opensource";
-import { projects } from "@/data/projects";
+import { projects, publicCode } from "@/data/projects";
 import { alphaOf, tourRows } from "@/data/pull-demos";
+import { screens } from "@/data/screens";
 import { SECTIONS } from "@/components/Header";
 import { asText, looksLikeEmail, mailLink, MAILTO_MAX, MESSAGE_MAX, type MessageBlock } from "@/lib/mine-message";
 import { check, classify, getFreshStatuses, getStatuses, reachable } from "@/lib/status";
@@ -18,9 +19,17 @@ describe("content", () => {
     expect(new Set(projects.map((p) => p.slug)).size).toBe(projects.length);
     for (const p of projects) {
       expect(p.url).toMatch(/^https:\/\//);
-      expect(p.repo).toMatch(/^https:\/\/github\.com\/Shahryartariq\/[a-z]+$/);
+      if (p.repo) expect(p.repo).toMatch(/^https:\/\/github\.com\/Shahryartariq\/[a-z]+$/);
     }
-    expect(projects.filter((p) => p.featured)).toHaveLength(2);
+    // Barabar's code is private, so the page must never link to it or count it as public.
+    expect(projects.filter((p) => !p.repo).map((p) => p.slug)).toEqual(["barabar"]);
+    expect(publicCode).toHaveLength(projects.length - 1);
+  });
+
+  it("has a picture of every project, and words for its panel or its tile", () => {
+    expect(Object.keys(screens).sort()).toEqual(projects.map((p) => p.slug).sort());
+    expect(projects.filter((p) => p.lead).map((p) => p.slug)).toEqual(["barabar", "satscope", "authforge", "bitebox"]);
+    for (const p of projects) expect(Boolean(p.line), p.name).toBe(!p.lead);
   });
 
   it("has valid, ordered dates in the chain", () => {
@@ -220,7 +229,7 @@ describe("navigation", () => {
   it("lists every section once, with the skyline included", () => {
     const ids = SECTIONS.map((s) => s.id);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(ids).toEqual(["fullstack", "skyline", "experience", "projects", "clients", "opensource", "about", "contact"]);
+    expect(ids).toEqual(["fullstack", "projects", "skyline", "experience", "clients", "opensource", "about", "contact"]);
   });
 });
 

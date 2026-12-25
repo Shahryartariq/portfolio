@@ -12,9 +12,7 @@ test.describe("home", () => {
     await expect(page.locator(".hero-now")).toContainText("Full Stack Developer at VisionTech");
     await expect(page.getByRole("tab")).toHaveCount(8);
     await expect(page.getByTestId("pending-block")).toHaveCount(0);
-    await expect(page.locator("[data-testid^=status-]")).toHaveCount(13);
-    await expect(page.locator("#projects .section-note")).toContainText("13 products I designed");
-    await expect(page.locator(".hero-now")).toContainText("All 13 of my projects are live right now.");
+    await expect(page.locator(".hero-now")).toContainText("All 14 of my projects are live right now.");
     await expect(page.getByRole("link", { name: "shahryartariq57@gmail.com" })).toHaveAttribute(
       "href",
       "mailto:shahryartariq57@gmail.com",
@@ -141,16 +139,19 @@ test.describe("home", () => {
       await route.fulfill({ json: sites });
     });
     await page.goto("/");
-    await expect(page.getByTestId("status-skycast")).toHaveText("Not responding");
-    await expect(page.locator(".status-line")).toContainText("12 of 13 up");
+    await expect(page.getByTestId("down-skycast")).toHaveText("Not responding");
+    await expect(page.locator("[data-testid^=down-]")).toHaveCount(1);
+    // The headline doesn't claim more than the checks show.
+    await expect(page.locator("#projects-title")).toHaveText("I shipped 14 products. 13 are live right now.");
+    await expect(page.locator(".status-line")).toContainText("13 of 14 up");
     await expect(page.locator(".status-line")).not.toContainText("Nov 11");
-    await expect(page.locator(".hero-now")).toContainText("12 of my 13 projects are live right now.");
+    await expect(page.locator(".hero-now")).toContainText("13 of my 14 projects are live right now.");
   });
 
   test("keeps the saved status, with its date, when a new check isn't possible", async ({ page }) => {
     await page.route("**/api/status", (route) => route.abort());
     await page.goto("/");
-    await expect(page.locator(".status-line")).toHaveText(/13 of 13 up\s*Last checked Nov 11, 07:00 UTC/);
+    await expect(page.locator(".status-line")).toHaveText(/14 of 14 up\s*Last checked Nov 11, 07:00 UTC/);
   });
 
   test("tapping a building on a phone shows its day", async ({ page, isMobile }) => {
@@ -270,17 +271,37 @@ test.describe("home", () => {
     }
   });
 
-  test("projects are tagged by area", async ({ page }) => {
+  test("projects lead with Barabar and show a real screen of every product", async ({ page }) => {
     await page.goto("/");
-    const satscope = page.locator("article", { has: page.getByRole("heading", { name: "Satscope" }) });
-    await expect(satscope.locator(".areas li")).toHaveText(["Blockchain", "Security", "Full-stack"]);
+    const section = page.locator("#projects");
+    await expect(section.getByRole("heading", { level: 2 })).toHaveText("I shipped 14 products. Every one is live.");
+    await expect(section.locator(".show-lead")).toContainText("13 of them have tests and public code");
+    const panels = section.locator("article");
+    await expect(panels.locator(".work-name")).toHaveText([/^Barabar/, /^Satscope/, /^Authforge/, /^Bitebox/]);
+    await expect(section.locator(".work-more li")).toHaveCount(10);
+    await expect(panels.nth(1).locator(".work-name")).toContainText("Blockchain, Security, Full-stack");
+    // Barabar's code is private, so it only has a link to the app.
+    await expect(panels.first().getByRole("link")).toHaveCount(1);
+    await expect(panels.first().getByRole("link", { name: /Open Barabar/ })).toHaveAttribute("href", "https://usebarabar.com");
+    await expect(panels.nth(1).getByRole("link", { name: /Code of Satscope/ })).toHaveAttribute(
+      "href",
+      "https://github.com/Shahryartariq/satscope",
+    );
+    // Every picture loads once it is scrolled to.
+    const pictures = section.locator("img");
+    await expect(pictures).toHaveCount(14);
+    for (const picture of await pictures.all()) {
+      await picture.scrollIntoViewIfNeeded();
+      await expect.poll(() => picture.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth)).toBeGreaterThan(0);
+    }
+    await expect(section.locator("[data-testid^=down-]")).toHaveCount(0);
   });
 
   test("open source leads with the merged work and keeps what is in review apart", async ({ page }) => {
     await page.goto("/");
     const section = page.locator("#opensource");
     await expect(section.getByRole("heading", { level: 2 })).toHaveText("My work is in Material UI and Ant Design");
-    await expect(section.locator(".oss-lead")).toContainText("8 of my pull requests are merged across 5 open source projects");
+    await expect(section.locator(".show-lead")).toContainText("8 of my pull requests are merged across 5 open source projects");
     const cards = section.locator("article");
     await expect(cards).toHaveCount(5);
     for (const card of await cards.all()) await expect(card.locator(".oss-merged")).toContainText(/merged/i);
@@ -301,7 +322,7 @@ test.describe("home", () => {
 
   test("the large open source fixes show the bug, then put the fix on by themselves", async ({ page }) => {
     await page.goto("/");
-    const panels = await page.locator(".oss-panel").all();
+    const panels = await page.locator("#opensource .show-panel").all();
     // Both first: on a wide screen they are side by side, so they start together.
     for (const panel of panels) await expect(panel).toHaveAttribute("data-fixed", "false");
     for (const panel of panels) {
@@ -321,7 +342,7 @@ test.describe("home", () => {
     await flip.getByRole("button", { name: "After" }).press("Enter");
     await expect(page.getByRole("img", { name: /Ten bars of blue/ })).toBeVisible();
 
-    const ant = page.locator(".oss-panel", { hasText: "Ant Design" });
+    const ant = page.locator("#opensource .show-panel", { hasText: "Ant Design" });
     await ant.getByRole("button", { name: "Before" }).click();
     await expect(ant.getByText("The steps of the tour")).toBeHidden();
     await ant.getByRole("button", { name: "After" }).click();
@@ -334,7 +355,7 @@ test.describe("home", () => {
     await page.setViewportSize({ width: 320, height: 800 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
-    for (const panel of await page.locator(".oss-panel").all()) await expect(panel).toHaveAttribute("data-fixed", "true");
+    for (const panel of await page.locator("#opensource .show-panel").all()) await expect(panel).toHaveAttribute("data-fixed", "true");
     for (const part of await page.locator("#opensource [data-watch]").all()) await expect(part).toHaveCSS("opacity", "1");
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
     expect(errors).toEqual([]);
@@ -469,7 +490,7 @@ test("unknown pages show the 404 with working ways back", async ({ page, isMobil
   await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
   // Header links lead back to the home page's sections, and there is no dead search button.
   const hrefs = await page.locator("header a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
-  expect(hrefs).toEqual(["/", "/#fullstack", "/#skyline", "/#experience", "/#projects", "/#clients", "/#opensource", "/#about", "/#contact"]);
+  expect(hrefs).toEqual(["/", "/#fullstack", "/#projects", "/#skyline", "/#experience", "/#clients", "/#opensource", "/#about", "/#contact"]);
   await expect(page.getByRole("button", { name: /Jump to/ })).toHaveCount(0);
   if (!isMobile) {
     await page.getByRole("link", { name: "Projects", exact: true }).click();
@@ -536,7 +557,7 @@ test("prints with dark text, every job and no interactive leftovers", async ({ p
   await expect(page.locator(".panel:visible")).toHaveCount(8);
   // Paper shows the open source fixes as they are now, even if they haven't played yet.
   await expect(page.locator("#opensource article:visible")).toHaveCount(5);
-  await expect(page.locator(".oss-panel").first()).toHaveAttribute("data-fixed", "false");
+  await expect(page.locator("#opensource .show-panel").first()).toHaveAttribute("data-fixed", "false");
   await expect(page.getByText("The steps of the tour")).toBeVisible();
   await expect(page.locator(".oss-flip:visible")).toHaveCount(0);
   await expect(page.locator(".stage-pull")).toBeHidden();
@@ -560,7 +581,7 @@ test("serves SEO files and security headers", async ({ request }) => {
   expect(home.headers()["permissions-policy"]).not.toContain("interest-cohort");
   expect(home.headers()["x-powered-by"]).toBeUndefined();
   const status = await request.get("/api/status");
-  expect(Object.keys(await status.json())).toHaveLength(13);
+  expect(Object.keys(await status.json())).toHaveLength(14);
   expect(status.headers()["cache-control"]).toMatch(/s-maxage=\d+$/);
   const sec = await request.get("/.well-known/security.txt");
   expect(sec.ok()).toBe(true);
@@ -574,7 +595,7 @@ test("serves SEO files and security headers", async ({ request }) => {
   expect(html).toContain('"@type":"Person"');
   expect(html).toContain('"@type":"ProfilePage"');
   expect(html).toContain('<meta name="robots" content="index, follow"');
-  expect(html).toMatch(/<meta name="description" content="[^"]*AI, blockchain and security[^"]*13 live projects\."/);
+  expect(html).toMatch(/<meta name="description" content="[^"]*AI, blockchain and security[^"]*14 live projects\."/);
   const description = html.match(/<meta name="description" content="([^"]*)"/)![1];
   expect(description.length).toBeLessThanOrEqual(160);
   // Structured data: a stable modified date, and the script can't be closed from inside.

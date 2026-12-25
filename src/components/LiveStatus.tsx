@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { checkedLabel, countUp, isStale, type Statuses } from "@/lib/status-shared";
+import { Words } from "./Showcase";
 
 const StatusContext = createContext<Statuses>({});
 
@@ -43,20 +44,30 @@ export function StatusProvider({ initial, children }: { initial: Statuses; child
   return <StatusContext.Provider value={statuses}>{children}</StatusContext.Provider>;
 }
 
-export function StatusBadge({ slug }: { slug: string }) {
-  const status = useContext(StatusContext)[slug];
-  if (!status) return null;
+/** Only says something when a project isn't answering. The rest of the time its picture and link are enough. */
+export function DownNote({ slug }: { slug: string }) {
+  if (useContext(StatusContext)[slug]?.state !== "down") return null;
   return (
-    <span className="status" data-testid={`status-${slug}`}>
-      <span className="dot" data-state={status.state} aria-hidden="true" />
-      {status.state === "down"
-        ? "Not responding"
-        : `${status.state === "slow" ? "Slow" : "Up"}, ${status.ms} ms`}
+    <span className="status" data-testid={`down-${slug}`}>
+      <span className="dot" data-state="down" aria-hidden="true" />
+      Not responding
     </span>
   );
 }
 
-/** "13 of 13 up. Last checked …" above the project list. */
+/** The headline of the projects section. It never says that every project is live when one isn't. */
+export function ProjectsTitle({ total }: { total: number }) {
+  const { up } = countUp(useContext(StatusContext));
+  const shipped = `I shipped ${total} products.`;
+  return (
+    <h2 className="show-title" id="projects-title" data-watch>
+      <Words text={shipped} />{" "}
+      <Words text={up === total ? "Every one is live." : `${up} are live right now.`} from={shipped.split(" ").length} />
+    </h2>
+  );
+}
+
+/** "14 of 14 up. Last checked …" beside the introduction. */
 export function StatusSummary() {
   const statuses = useContext(StatusContext);
   const { up, total } = countUp(statuses);
@@ -64,7 +75,7 @@ export function StatusSummary() {
   if (!checkedAt) return null;
   return (
     <p className="status-line">
-      <span className="status">
+      <span className="status-pill" data-all={up === total}>
         <span className="dot" data-state={up === total ? "up" : "slow"} aria-hidden="true" />
         {up} of {total} up
       </span>

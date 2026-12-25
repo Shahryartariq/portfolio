@@ -4,17 +4,47 @@ export type Project = {
   slug: string;
   name: string;
   url: string;
-  repo: string;
+  /** Left out when the code is private. */
+  repo?: string;
   /** One sentence: what it does for the person using it. */
   pitch: string;
   /** What is technically interesting about it. */
   detail: string;
   stack: string[];
   areas: Area[];
-  featured?: boolean;
+  /** The projects with a large panel. The first one gets the widest. */
+  lead?: {
+    /** What it does for people, as a headline. */
+    result: string;
+    short: string;
+    /** The app's own colour, for the light that follows the pointer. */
+    glow: string;
+    /** What its picture shows. */
+    alt: string;
+    /** Which part of the picture to keep when it is cropped sideways. Starts from the left if not set. */
+    focus?: string;
+  };
+  /** A few words for the smaller tiles. */
+  line?: string;
 };
 
+/** In the order the page shows them. Each one also needs a picture in `screens.ts`. */
 export const projects: Project[] = [
+  {
+    slug: "barabar",
+    name: "Barabar",
+    url: "https://usebarabar.com",
+    pitch: "Split bills with friends, keep up with rent and utilities, and see where your money goes.",
+    detail: "Works out who pays whom, in nine currencies and three languages, with two-factor sign-in and no bank logins.",
+    stack: ["Next.js"],
+    areas: ["fullstack"],
+    lead: {
+      result: "Split bills with friends and see who pays whom",
+      short: "Shared costs, monthly bills and spending in one free app. It works in rupees and eight other currencies, and in English, Urdu and Roman Urdu.",
+      glow: "#7be0b5",
+      alt: "An example trip in Barabar: three shared costs, and who pays whom to settle them",
+    },
+  },
   {
     slug: "satscope",
     name: "Satscope",
@@ -24,7 +54,12 @@ export const projects: Project[] = [
     detail: "Builds PSBTs for Taproot and SegWit wallets, checks the signed result input by input, and proves address ownership with BIP-322.",
     stack: ["Next.js", "TypeScript", "bitcoinjs", "LaserEyes"],
     areas: ["blockchain", "security", "fullstack"],
-    featured: true,
+    lead: {
+      result: "Finds the Bitcoin collectibles you could spend by accident",
+      short: "Then it fixes the wallet in one signed transaction, and checks the signed result input by input.",
+      glow: "#ff8a2a",
+      alt: "An example wallet checkup in Satscope, marked high risk",
+    },
   },
   {
     slug: "authforge",
@@ -35,7 +70,13 @@ export const projects: Project[] = [
     detail: "Better Auth with Drizzle or Prisma picked at setup, rate limits stored in Postgres, and 65 browser tests run in CI.",
     stack: ["Next.js", "Better Auth", "PostgreSQL", "Playwright"],
     areas: ["security", "fullstack"],
-    featured: true,
+    lead: {
+      result: "Sign-in for a new app, ready on day one",
+      short: "Passwords, Google and GitHub, two-factor, passkeys, roles and an admin panel, with 65 browser tests.",
+      glow: "#6f8cff",
+      alt: "The Authforge home page: Authentication you can ship on day one",
+      focus: "30%",
+    },
   },
   {
     slug: "bitebox",
@@ -46,6 +87,12 @@ export const projects: Project[] = [
     detail: "Gemini answers stream in through the Vercel AI SDK, and the recipe importer is guarded against server-side request forgery.",
     stack: ["Next.js", "Vercel AI SDK", "Gemini", "PostgreSQL"],
     areas: ["ai", "fullstack"],
+    lead: {
+      result: "AI that swaps the ingredient you’re missing",
+      short: "About 800 recipes, Pakistani favourites included. Ask for a swap and the answer appears as it is written.",
+      glow: "#ff7a3d",
+      alt: "Recipe search in Bitebox, next to photos of biryani and karahi",
+    },
   },
   {
     slug: "zaproom",
@@ -56,66 +103,7 @@ export const projects: Project[] = [
     detail: "WebRTC through LiveKit, with signed tokens that decide who can join a room and what they can send.",
     stack: ["Next.js", "LiveKit", "WebRTC", "PostgreSQL"],
     areas: ["fullstack"],
-  },
-  {
-    slug: "hashwire",
-    name: "Hashwire",
-    url: "https://hashwire.vercel.app",
-    repo: "https://github.com/Shahryartariq/hashwire",
-    pitch: "Crypto news from 38 sources, sorted by network, with live prices and a clean reader view.",
-    detail: "Detects 22 networks in headlines, including the ambiguous ones like Base and NEAR.",
-    stack: ["Next.js", "RSS", "CoinGecko"],
-    areas: ["blockchain", "fullstack"],
-  },
-  {
-    slug: "tensorwire",
-    name: "Tensorwire",
-    url: "https://tensorwire.vercel.app",
-    repo: "https://github.com/Shahryartariq/tensorwire",
-    pitch: "AI news from labs, press and builders, with repeat stories grouped into one.",
-    detail: "Official lab posts are labelled, and full posts open in a reader view when the feed allows it.",
-    stack: ["Next.js", "RSS", "Vitest"],
-    areas: ["ai", "fullstack"],
-  },
-  {
-    slug: "playpace",
-    name: "Playpace",
-    url: "https://getplaypace.vercel.app",
-    repo: "https://github.com/Shahryartariq/playpace",
-    pitch: "How long a YouTube playlist takes at any speed, and the slowest speed that fits the time you have.",
-    detail: "Twelve languages including Urdu and Arabic, streaming results for playlists up to 5,000 videos.",
-    stack: ["Next.js", "YouTube API", "i18n"],
-    areas: ["fullstack"],
-  },
-  {
-    slug: "plainplay",
-    name: "Plainplay",
-    url: "https://plainplay.vercel.app",
-    repo: "https://github.com/Shahryartariq/plainplay",
-    pitch: "YouTube without the rabbit hole: search and watch with no feed, no recommendations and no comments.",
-    detail: "Covers YouTube's pause and end-screen suggestions, resumes where you stopped, and keeps the API key on the server with cached, rate-limited searches.",
-    stack: ["Next.js", "YouTube API", "Playwright"],
-    areas: ["fullstack"],
-  },
-  {
-    slug: "whisperbox",
-    name: "Whisperbox",
-    url: "https://getwhisperbox.vercel.app",
-    repo: "https://github.com/Shahryartariq/whisperbox",
-    pitch: "Ask a question, share the link and read anonymous answers as they arrive. Nobody signs up.",
-    detail: "Firestore security rules do the protecting, and they have their own tests.",
-    stack: ["Next.js", "Firebase", "Playwright"],
-    areas: ["security", "fullstack"],
-  },
-  {
-    slug: "listzero",
-    name: "Listzero",
-    url: "https://listzero.vercel.app",
-    repo: "https://github.com/Shahryartariq/listzero",
-    pitch: "A to-do list for busy minds: type a sentence and it reads the day, time, list and priority.",
-    detail: "Works offline, syncs across devices field by field, and supports shared lists.",
-    stack: ["React", "Vite", "Better Auth", "PostgreSQL"],
-    areas: ["fullstack"],
+    line: "Video rooms and chat with no sign-up",
   },
   {
     slug: "skycast",
@@ -126,16 +114,29 @@ export const projects: Project[] = [
     detail: "Server-side API key, city pages for search, Lighthouse 100 on desktop.",
     stack: ["Next.js", "OpenWeather"],
     areas: ["fullstack"],
+    line: "Weather for 50 Pakistani cities",
   },
   {
-    slug: "tidytext",
-    name: "TidyText",
-    url: "https://tidytext.vercel.app",
-    repo: "https://github.com/Shahryartariq/tidytext",
-    pitch: "Cleans pasted text: broken PDF line breaks, extra spaces, duplicates. An optional AI model rewords it on your device.",
-    detail: "Stateless Django with a strict content security policy and no cookies. The model runs through Transformers.js.",
-    stack: ["Django", "JavaScript", "Transformers.js"],
-    areas: ["ai", "fullstack"],
+    slug: "hashwire",
+    name: "Hashwire",
+    url: "https://hashwire.vercel.app",
+    repo: "https://github.com/Shahryartariq/hashwire",
+    pitch: "Crypto news from 38 sources, sorted by network, with live prices and a clean reader view.",
+    detail: "Detects 22 networks in headlines, including the ambiguous ones like Base and NEAR.",
+    stack: ["Next.js", "RSS", "CoinGecko"],
+    areas: ["blockchain", "fullstack"],
+    line: "Crypto news from 38 sources",
+  },
+  {
+    slug: "listzero",
+    name: "Listzero",
+    url: "https://listzero.vercel.app",
+    repo: "https://github.com/Shahryartariq/listzero",
+    pitch: "A to-do list for busy minds: type a sentence and it reads the day, time, list and priority.",
+    detail: "Works offline, syncs across devices field by field, and supports shared lists.",
+    stack: ["React", "Vite", "Better Auth", "PostgreSQL"],
+    areas: ["fullstack"],
+    line: "A to-do list that reads plain sentences",
   },
   {
     slug: "luckbox",
@@ -146,5 +147,64 @@ export const projects: Project[] = [
     detail: "No framework: under 4 KB of gzipped JavaScript per game, with unit-tested game rules.",
     stack: ["TypeScript", "Vite", "Playwright"],
     areas: ["fullstack"],
+    line: "Eight quick browser games",
+  },
+  {
+    slug: "whisperbox",
+    name: "Whisperbox",
+    url: "https://getwhisperbox.vercel.app",
+    repo: "https://github.com/Shahryartariq/whisperbox",
+    pitch: "Ask a question, share the link and read anonymous answers as they arrive. Nobody signs up.",
+    detail: "Firestore security rules do the protecting, and they have their own tests.",
+    stack: ["Next.js", "Firebase", "Playwright"],
+    areas: ["security", "fullstack"],
+    line: "Anonymous answers to any question",
+  },
+  {
+    slug: "tensorwire",
+    name: "Tensorwire",
+    url: "https://tensorwire.vercel.app",
+    repo: "https://github.com/Shahryartariq/tensorwire",
+    pitch: "AI news from labs, press and builders, with repeat stories grouped into one.",
+    detail: "Official lab posts are labelled, and full posts open in a reader view when the feed allows it.",
+    stack: ["Next.js", "RSS", "Vitest"],
+    areas: ["ai", "fullstack"],
+    line: "AI news with repeats grouped",
+  },
+  {
+    slug: "tidytext",
+    name: "TidyText",
+    url: "https://tidytext.vercel.app",
+    repo: "https://github.com/Shahryartariq/tidytext",
+    pitch: "Cleans pasted text: broken PDF line breaks, extra spaces, duplicates. An optional AI model rewords it on your device.",
+    detail: "Stateless Django with a strict content security policy and no cookies. The model runs through Transformers.js.",
+    stack: ["Django", "JavaScript", "Transformers.js"],
+    areas: ["ai", "fullstack"],
+    line: "Cleans up messy pasted text",
+  },
+  {
+    slug: "playpace",
+    name: "Playpace",
+    url: "https://getplaypace.vercel.app",
+    repo: "https://github.com/Shahryartariq/playpace",
+    pitch: "How long a YouTube playlist takes at any speed, and the slowest speed that fits the time you have.",
+    detail: "Twelve languages including Urdu and Arabic, streaming results for playlists up to 5,000 videos.",
+    stack: ["Next.js", "YouTube API", "i18n"],
+    areas: ["fullstack"],
+    line: "How long a YouTube playlist takes",
+  },
+  {
+    slug: "plainplay",
+    name: "Plainplay",
+    url: "https://plainplay.vercel.app",
+    repo: "https://github.com/Shahryartariq/plainplay",
+    pitch: "YouTube without the rabbit hole: search and watch with no feed, no recommendations and no comments.",
+    detail: "Covers YouTube's pause and end-screen suggestions, resumes where you stopped, and keeps the API key on the server with cached, rate-limited searches.",
+    stack: ["Next.js", "YouTube API", "Playwright"],
+    areas: ["fullstack"],
+    line: "YouTube with no feed or comments",
   },
 ];
+
+/** The projects anyone can read the code of. */
+export const publicCode = projects.filter((p) => p.repo);

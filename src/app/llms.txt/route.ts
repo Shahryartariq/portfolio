@@ -26,7 +26,7 @@ export function GET() {
       .map((d) => `- ${d.org}, ${d.title} (${span(d.start, d.end)}): ${d.summary}`),
     "",
     "## Live projects",
-    ...projects.map((p) => `- [${p.name}](${p.url}): ${p.pitch} Source: ${p.repo}`),
+    ...projects.map((p) => `- [${p.name}](${p.url}): ${p.pitch}${p.repo ? ` Source: ${p.repo}` : ""}`),
     "",
     "## Client work",
     ...clients.map((c) => `- ${c.name} (${c.stack.join(", ")}): ${c.text}`),

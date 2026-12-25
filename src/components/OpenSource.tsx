@@ -13,6 +13,7 @@ import {
 } from "@/data/opensource";
 import { alphaOf, rampColour, rampSteps, tourRows } from "@/data/pull-demos";
 import { LogoColours, ProjectLogo } from "./ProjectLogo";
+import { ShowPanel, Showcase, Words } from "./Showcase";
 
 const merged = (c: Contribution) => c.pulls.filter((p) => p.merged);
 const open = (c: Contribution) => c.pulls.filter((p) => !p.merged);
@@ -46,7 +47,7 @@ function Merged({ children }: { children: ReactNode }) {
 
 function PullLink({ pull, project, label }: { pull: Pull; project: string; label?: string }) {
   return (
-    <a className="oss-go" href={pull.href} target="_blank" rel="noopener">
+    <a className="show-go" href={pull.href} target="_blank" rel="noopener">
       {label ?? <span className="sr-only">Pull request </span>}#{pull.number}
       {pull.version && `, in v${pull.version}`}
       <span className="sr-only"> to {project}</span>
@@ -57,27 +58,26 @@ function PullLink({ pull, project, label }: { pull: Pull; project: string; label
 
 /** "My work is in Material UI and Ant Design", in words that rise into place one by one. */
 function Title() {
-  let n = 0;
-  const words = (text: string) =>
-    text.split(" ").map((w, i) => (
-      <Fragment key={i}>
-        {i > 0 && " "}
-        <span className="oss-word" style={{ "--n": n++ } as CSSProperties}>
-          <span>{w}</span>
-        </span>
-      </Fragment>
-    ));
+  const intro = "My work is in";
+  const count = (text: string) => text.split(" ").length;
+  // How many words come before each name, counting the "and" in front of it.
+  const from = leads.map((_, i) => leads.slice(0, i).reduce((n, c) => n + count(c.name) + 1, count(intro)));
   return (
-    <h2 className="oss-title" id="opensource-title" data-watch>
-      {words("My work is in")}
+    <h2 className="show-title" id="opensource-title" data-watch>
+      <Words text={intro} />
       {leads.map((c, i) => (
         <Fragment key={c.slug}>
-          {i > 0 && <> {words("and")}</>}{" "}
-          <span className="oss-title-name">
-            <span className="oss-word" style={{ "--n": n } as CSSProperties}>
+          {i > 0 && (
+            <>
+              {" "}
+              <Words text="and" from={from[i] - 1} />
+            </>
+          )}{" "}
+          <span className="show-title-name">
+            <span className="show-word" style={{ "--n": from[i] } as CSSProperties}>
               <ProjectLogo slug={c.slug} />
             </span>
-            {words(c.name)}
+            <Words text={c.name} from={from[i]} />
           </span>
         </Fragment>
       ))}
@@ -182,37 +182,18 @@ function Panel({ c, index }: { c: Contribution; index: number }) {
     return () => stop.current();
   }, []);
 
-  const follow = (e: PointerEvent<HTMLElement>) => {
-    if (e.pointerType !== "mouse") return;
-    const el = e.currentTarget;
-    const r = el.getBoundingClientRect();
-    const [x, y] = [e.clientX - r.left, e.clientY - r.top];
-    el.style.setProperty("--mx", `${x}px`);
-    el.style.setProperty("--my", `${y}px`);
-    el.style.setProperty("--px", `${x / r.width - 0.5}`);
-    el.style.setProperty("--py", `${y / r.height - 0.5}`);
-  };
-
   return (
-    <article
-      className="oss-panel"
-      aria-labelledby={`o-${c.slug}`}
-      data-watch
-      data-reveal
-      data-fixed={fixed}
-      style={{ "--glow": glow, "--n": index } as CSSProperties}
-      onPointerMove={follow}
-    >
-      <div className="oss-say">
+    <ShowPanel glow={glow} index={index} aria-labelledby={`o-${c.slug}`} data-fixed={fixed}>
+      <div className="show-say">
         <p className="oss-top">
           <ProjectLogo slug={c.slug} />
           {c.name}
           {c.stars && <span className="oss-stars">{starsText(c.stars)} stars</span>}
         </p>
-        <h3 className="oss-result" id={`o-${c.slug}`}>
+        <h3 className="show-result" id={`o-${c.slug}`}>
           {c.result}
         </h3>
-        <p className="oss-short">{c.short}</p>
+        <p className="show-short">{c.short}</p>
         <p className="oss-facts">
           <Merged>{mergedText(done)}</Merged>
           {done.map((p) => (
@@ -238,7 +219,7 @@ function Panel({ c, index }: { c: Contribution; index: number }) {
           ))}
         </div>
       </div>
-    </article>
+    </ShowPanel>
   );
 }
 
@@ -248,39 +229,18 @@ function Panel({ c, index }: { c: Contribution; index: number }) {
  * ones still in review.
  */
 export function OpenSource() {
-  const root = useRef<HTMLDivElement>(null);
-
-  // Let each part arrive once, the first time it comes on screen.
-  useEffect(() => {
-    const el = root.current;
-    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    el.dataset.motion = "";
-    const seen = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          if (!e.isIntersecting) continue;
-          seen.unobserve(e.target);
-          (e.target as HTMLElement).dataset.in = "";
-        }
-      },
-      { threshold: 0.18 },
-    );
-    el.querySelectorAll("[data-watch]").forEach((part) => seen.observe(part));
-    return () => seen.disconnect();
-  }, []);
-
   return (
-    <div className="wrap oss" ref={root}>
+    <Showcase className="oss">
       <LogoColours />
       <Title />
-      <div className="oss-lead" data-watch data-reveal>
+      <div className="show-lead" data-watch data-reveal>
         <p>
           {leadIntro.before}
           <b>{leadIntro.figure}</b>
           {leadIntro.after} In all, <b>{mergedCount} of my pull requests are merged</b> across{" "}
           {leads.length + small.length} open source projects.
         </p>
-        <a className="oss-go" href={mergedSearch} target="_blank" rel="noopener">
+        <a className="show-go" href={mergedSearch} target="_blank" rel="noopener">
           See them on GitHub
           <NewTab />
         </a>
@@ -305,7 +265,7 @@ export function OpenSource() {
             <h3 className="oss-name" id={`o-${c.slug}`}>
               {c.name}
             </h3>
-            <p className="oss-short">{c.short}</p>
+            <p className="show-short">{c.short}</p>
             {c.change && (
               <p className="oss-line">
                 {c.change.same}
@@ -344,6 +304,6 @@ export function OpenSource() {
           ))}
         </ul>
       </div>
-    </div>
+    </Showcase>
   );
 }

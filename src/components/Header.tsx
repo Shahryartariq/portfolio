@@ -5,9 +5,9 @@ import { ThemeToggle } from "./ThemeToggle";
 /** In the same order as the sections on the page. */
 export const SECTIONS = [
   { id: "fullstack", label: "What I do" },
+  { id: "projects", label: "Projects" },
   { id: "skyline", label: "Activity", keywords: "github skyline 3d contributions commits city" },
   { id: "experience", label: "Experience" },
-  { id: "projects", label: "Projects" },
   { id: "clients", label: "Client work" },
   { id: "opensource", label: "Open source", keywords: "contributions pull requests" },
   { id: "about", label: "About" },
