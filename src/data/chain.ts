@@ -1,4 +1,4 @@
-import { projects } from "./projects";
+import { projects, publicCode } from "./projects";
 
 /**
  * The career chain, oldest first. Each entry becomes a block that is mined
@@ -153,8 +153,9 @@ export const chainData: BlockData[] = [
     start: "2025-11",
     end: "2026-11",
     place: "github.com/Shahryartariq",
-    summary: "Each one live, tested and public on GitHub.",
+    summary: `Each one live, and ${publicCode.length} of them public on GitHub.`,
     txs: [
+      { title: "Barabar", detail: "Shared costs, monthly bills and spending in one app.", href: "https://usebarabar.com" },
       { title: "Satscope", detail: "Bitcoin wallet checkup with one-click PSBT fixes.", href: "https://satscope.vercel.app" },
       { title: "Authforge", detail: "Production auth starter for Next.js.", href: "https://getauthforge.vercel.app" },
       { title: "Hashwire and Tensorwire", detail: "Crypto and AI news, grouped by network and lab.", href: "https://tensorwire.vercel.app" },

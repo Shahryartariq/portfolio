@@ -7,13 +7,13 @@ import { Disciplines } from "@/components/Disciplines";
 import { GitHubSkyline } from "@/components/GitHubSkyline";
 import { HashName } from "@/components/HashName";
 import { Heatmap } from "@/components/Heatmap";
-import { StatusBadge, StatusProvider, StatusSentence, StatusSummary } from "@/components/LiveStatus";
+import { StatusProvider, StatusSentence } from "@/components/LiveStatus";
 import { MineMessage } from "@/components/MineMessage";
 import { OpenSource } from "@/components/OpenSource";
+import { Projects } from "@/components/Projects";
 import { clients } from "@/data/clients";
 import { contributions } from "@/data/opensource";
-import { AREA_LABEL } from "@/data/disciplines";
-import { projects, type Project } from "@/data/projects";
+import { projects, publicCode } from "@/data/projects";
 import { about, profile } from "@/data/profile";
 import { getChain } from "@/lib/chain";
 import { getStatuses } from "@/lib/status";
@@ -24,33 +24,6 @@ export const revalidate = 300;
 
 const REPO = "https://github.com/Shahryartariq/portfolio";
 
-function Areas({ areas }: { areas: Project["areas"] }) {
-  return (
-    <ul className="areas" aria-label="Areas">
-      {areas.map((a) => (
-        <li key={a} data-area={a}>
-          {AREA_LABEL[a]}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function ProjectLinks({ p }: { p: Project }) {
-  return (
-    <p className="links">
-      <a href={p.url} target="_blank" rel="noopener">
-        Open {p.name}
-        <span className="sr-only"> (opens in a new tab)</span>
-      </a>
-      <a href={p.repo} target="_blank" rel="noopener">
-        Source
-        <span className="sr-only"> for {p.name} (opens in a new tab)</span>
-      </a>
-    </p>
-  );
-}
-
 export default async function Home() {
   // Mining the timeline blocks this process for about a second. Finish it before the
   // status checks start, so that second isn't counted as a project's response time.
@@ -58,8 +31,6 @@ export default async function Home() {
   const [statuses, calendar] = await Promise.all([getStatuses(), getCalendar()]);
   const gh = calendarStats(calendar.days);
   const tip = blocks[blocks.length - 1];
-  const featured = projects.filter((p) => p.featured);
-  const rest = projects.filter((p) => !p.featured);
 
   const palette: PaletteItem[] = [
     ...SECTIONS.map((s) => ({
@@ -76,11 +47,11 @@ export default async function Home() {
       action: p.url,
       keywords: `${p.stack.join(" ")} project`,
     })),
-    ...projects.map((p) => ({
+    ...publicCode.map((p) => ({
       id: `r-${p.slug}`,
       label: `${p.name} source`,
       hint: "GitHub",
-      action: p.repo,
+      action: p.repo!,
       keywords: "code repo",
     })),
     ...clients
@@ -186,7 +157,7 @@ export default async function Home() {
             name: p.name,
             url: p.url,
             description: p.pitch,
-            codeRepository: p.repo,
+            ...(p.repo ? { codeRepository: p.repo } : {}),
             programmingLanguage: p.stack,
             author: { "@id": `${profile.siteUrl}/#person` },
           },
@@ -230,6 +201,10 @@ export default async function Home() {
               </>
             }
           />
+        </section>
+
+        <section className="section" id="projects" aria-labelledby="projects-title">
+          <Projects />
         </section>
 
         <section className="section" id="skyline" aria-labelledby="skyline-title">
@@ -292,62 +267,6 @@ export default async function Home() {
               </p>
             </div>
             <BlockExplorer blocks={blocks} pending={pending} />
-          </div>
-        </section>
-
-        <section className="section" id="projects" aria-labelledby="projects-title">
-          <div className="wrap">
-            <div className="section-head">
-              <h2 className="section-title" id="projects-title">
-                Shipped and running
-              </h2>
-              <div>
-                <p className="section-note">
-                  {projects.length} products I designed, built and deployed myself, across all four areas. Each has
-                  tests, CI and a public repo. This site&rsquo;s server checks that each one is up, and checks
-                  again if the last result is more than five minutes old.
-                </p>
-                <StatusSummary />
-              </div>
-            </div>
-
-            <div className="featured">
-              {featured.map((p) => (
-                <article className="feature" key={p.slug} aria-labelledby={`p-${p.slug}`}>
-                  <div className="feature-top">
-                    <StatusBadge slug={p.slug} />
-                    <Areas areas={p.areas} />
-                  </div>
-                  <h3 className="feature-name" id={`p-${p.slug}`}>
-                    {p.name}
-                  </h3>
-                  <p className="feature-pitch">{p.pitch}</p>
-                  <p className="feature-detail">{p.detail}</p>
-                  <div className="feature-foot">
-                    <ProjectLinks p={p} />
-                    <ul className="stack" aria-label="Built with">
-                      {p.stack.map((s) => (
-                        <li key={s}>{s}</li>
-                      ))}
-                    </ul>
-                  </div>
-                </article>
-              ))}
-            </div>
-
-            <div className="more">
-              {rest.map((p) => (
-                <article className="row" key={p.slug} aria-labelledby={`p-${p.slug}`}>
-                  <h3 className="row-name" id={`p-${p.slug}`}>
-                    {p.name}
-                  </h3>
-                  <StatusBadge slug={p.slug} />
-                  <p className="row-pitch">{p.pitch}</p>
-                  <Areas areas={p.areas} />
-                  <ProjectLinks p={p} />
-                </article>
-              ))}
-            </div>
           </div>
         </section>
 
