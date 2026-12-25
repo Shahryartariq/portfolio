@@ -81,11 +81,11 @@ export const viewport: Viewport = {
   colorScheme: "dark light",
 };
 
-// Without JavaScript: show every experience entry (the tabs can't switch) and hide
+// Without JavaScript: show every experience entry and open-source project (they can't be opened) and hide
 // the controls that need scripts, so nothing on the page is a dead end.
 const noScriptCss =
-  ".panel[hidden]{display:block!important}.panel+.panel{margin-top:1rem}" +
-  ".miner,.search-btn,.icon-btn,.js-only,.integrity,.skyline-bar .btn{display:none!important}";
+  ".panel[hidden],.oss-body[hidden]{display:block!important}.panel+.panel{margin-top:1rem}" +
+  ".miner,.search-btn,.icon-btn,.js-only,.integrity,.skyline-bar .btn,.oss-name button::after{display:none!important}";
 
 // Applies the saved theme before first paint, so there is no flash.
 const themeScript = `try{var t=localStorage.getItem("portfolio:theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}`;

@@ -9,6 +9,7 @@ import { HashName } from "@/components/HashName";
 import { Heatmap } from "@/components/Heatmap";
 import { StatusBadge, StatusProvider, StatusSentence, StatusSummary } from "@/components/LiveStatus";
 import { MineMessage } from "@/components/MineMessage";
+import { OpenSource } from "@/components/OpenSource";
 import { clients } from "@/data/clients";
 import { contributions, statusText } from "@/data/opensource";
 import { AREA_LABEL } from "@/data/disciplines";
@@ -392,32 +393,13 @@ export default async function Home() {
                 Open source
               </h2>
               <p className="section-note">
-                {pulls.length} pull requests to other people&rsquo;s projects: {statusText({ pulls })}. Projects with
-                merged work come first.
+                {pulls.length} pull requests to other people&rsquo;s projects: {statusText({ pulls })}.{" "}
+                <span className="js-only">
+                  Open one to try the bug yourself, then switch my fix on and watch it go away.
+                </span>
               </p>
             </div>
-            <div className={contributions.length % 3 === 1 ? "clients clients-pairs" : "clients"}>
-              {contributions.map((c) => (
-                <article className="client" key={c.slug} aria-labelledby={`o-${c.slug}`}>
-                  <h3 className="client-name" id={`o-${c.slug}`}>
-                    {c.name}
-                  </h3>
-                  <p className="client-meta">
-                    {c.org}, {statusText(c)}
-                  </p>
-                  <p>{c.text}</p>
-                  <p className="links">
-                    {c.pulls.map((pr) => (
-                      <a key={pr.number} href={pr.href} target="_blank" rel="noopener">
-                        Pull request #{pr.number}
-                        {!pr.merged && c.pulls.some((p) => p.merged) ? ", in review" : ""}
-                        <span className="sr-only"> to {c.name} (opens in a new tab)</span>
-                      </a>
-                    ))}
-                  </p>
-                </article>
-              ))}
-            </div>
+            <OpenSource />
           </div>
         </section>
 
