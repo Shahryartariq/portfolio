@@ -276,95 +276,66 @@ test.describe("home", () => {
     await expect(satscope.locator(".areas li")).toHaveText(["Blockchain", "Security", "Full-stack"]);
   });
 
-  test("open source shows the merged fixes first, linked to their pull requests", async ({ page }) => {
+  test("open source leads with the merged work and keeps what is in review apart", async ({ page }) => {
     await page.goto("/");
-    const cards = page.locator("#opensource article");
-    await expect(cards.first().getByRole("heading")).toHaveText("tailwind-merge");
-    await expect(cards.first()).toContainText("merged");
-    const links = cards.first().getByRole("link");
-    await expect(links).toHaveCount(4);
-    await expect(links.nth(3)).toContainText("Pull request #818, in review");
-    for (const [i, number] of [777, 783, 784, 818].entries()) {
-      await expect(links.nth(i)).toHaveAttribute("href", `https://github.com/dcastil/tailwind-merge/pull/${number}`);
-    }
-    // Work with one merged and one open pull request says both.
-    await expect(page.locator("article", { has: page.getByRole("heading", { name: "launder" }) })).toContainText(
-      "ApostropheCMS, 1 merged, 1 in review",
+    const section = page.locator("#opensource");
+    await expect(section.getByRole("heading", { level: 2 })).toHaveText("My work is in Material UI and Ant Design");
+    await expect(section.locator(".oss-lead")).toContainText("8 of my pull requests are merged across 5 open source projects");
+    const cards = section.locator("article");
+    await expect(cards).toHaveCount(5);
+    for (const card of await cards.all()) await expect(card.locator(".oss-merged")).toContainText(/merged/i);
+    await expect(cards.first().getByRole("link", { name: /Pull request #49965/ })).toHaveAttribute(
+      "href",
+      "https://github.com/mui/material-ui/pull/49965",
     );
+    // Every merged pull request has its own link.
+    for (const n of [49965, 60043, 60285, 5782, 777, 783, 784, 5785]) {
+      await expect(section.locator(`article a[href$="/pull/${n}"]`)).toHaveCount(1);
+    }
+    // Work in review is only ever in the list that says it isn't merged.
+    const waiting = section.locator(".oss-wait");
+    await expect(waiting).toContainText("These are not merged yet");
+    await expect(waiting.locator("li b")).toHaveText(["Tailwind CSS", "Better Auth", "tailwind-merge", "launder"]);
+    for (const name of ["Tailwind CSS", "Better Auth"]) await expect(cards.filter({ hasText: name })).toHaveCount(0);
   });
 
-  test("an open source demo shows the bug, then puts the fix on by itself", async ({ page }) => {
+  test("the large open source fixes show the bug, then put the fix on by themselves", async ({ page }) => {
     await page.goto("/");
-    const demo = page.locator("#opensource .demo");
-    await expect(demo).toHaveAttribute("data-fixed", "false");
-    await demo.scrollIntoViewIfNeeded();
-    await page.locator(".demo-switch").scrollIntoViewIfNeeded();
-    await expect(demo).toHaveAttribute("data-fixed", "true");
+    const panels = await page.locator(".oss-panel").all();
+    // Both first: on a wide screen they are side by side, so they start together.
+    for (const panel of panels) await expect(panel).toHaveAttribute("data-fixed", "false");
+    for (const panel of panels) {
+      await panel.locator(".oss-see").scrollIntoViewIfNeeded();
+      await expect(panel).toHaveAttribute("data-fixed", "true");
+    }
   });
 
-  test("the box ignores the slider until the fix is on", async ({ page }) => {
+  test("before and after can be switched by hand, and then stay put", async ({ page }) => {
     await page.goto("/");
-    const section = page.locator("#opensource");
-    const box = section.locator(".demo-box");
-    const translate = () => box.evaluate((el) => el.style.translate);
-    await section.getByRole("button", { name: "Without my fix" }).click();
-    await section.getByRole("slider", { name: "translate-x" }).press("End");
-    await expect(section.locator(".demo-classes")).toContainText("translate-x-44");
-    expect(await translate()).toBe("none");
-    await section.getByRole("button", { name: "With my fix" }).click();
-    await expect(section.getByRole("button", { name: "With my fix" })).toHaveAttribute("aria-pressed", "true");
-    expect(await translate()).toBe("11rem");
+    const flip = page.getByRole("group", { name: "Material UI, before and after my fix" });
+    await flip.getByRole("button", { name: "Before" }).press("Enter");
+    await expect(page.getByRole("img", { name: /Ten empty boxes/ })).toBeVisible();
     // The visitor has taken over, so the fix doesn't go back on by itself.
-    await section.getByRole("button", { name: "Without my fix" }).click();
-    await page.waitForTimeout(2300);
-    expect(await translate()).toBe("none");
+    await page.waitForTimeout(1800);
+    await expect(flip.getByRole("button", { name: "Before" })).toHaveAttribute("aria-pressed", "true");
+    await flip.getByRole("button", { name: "After" }).press("Enter");
+    await expect(page.getByRole("img", { name: /Ten bars of blue/ })).toBeVisible();
+
+    const ant = page.locator(".oss-panel", { hasText: "Ant Design" });
+    await ant.getByRole("button", { name: "Before" }).click();
+    await expect(ant.getByText("The steps of the tour")).toBeHidden();
+    await ant.getByRole("button", { name: "After" }).click();
+    await expect(ant.getByText("The steps of the tour")).toBeVisible();
   });
 
-  test("opening a project shows its own demo and keeps its name in place", async ({ page }) => {
-    await page.goto("/");
-    const section = page.locator("#opensource");
-    const name = section.getByRole("button", { name: "Material UI" });
-    await name.scrollIntoViewIfNeeded();
-    const top = () => name.evaluate((el) => el.getBoundingClientRect().top);
-    const before = await top();
-    // Pressed from the keyboard, so nothing but the page itself can scroll it.
-    await name.evaluate((el) => (el as HTMLElement).focus({ preventScroll: true }));
-    await page.keyboard.press("Enter");
-    await expect(name).toHaveAttribute("aria-expanded", "true");
-    expect(Math.abs((await top()) - before)).toBeLessThan(2);
-    await expect(section.locator(".demo")).toHaveCount(1);
-
-    // The browser itself refuses the old result, and takes the new one.
-    const paint = () => section.locator(".demo-paint span").evaluate((el) => getComputedStyle(el).backgroundColor);
-    await section.getByRole("button", { name: "Without my fix" }).click();
-    await expect(section.locator(".demo-out")).toContainText("rgba(201, , , 0.8)");
-    expect(await paint()).toBe("rgba(0, 0, 0, 0)");
-    await section.getByRole("button", { name: "With my fix" }).click();
-    await expect(section.locator(".demo-out")).toContainText("rgba(201, 162, 255, 0.8)");
-    expect(await paint()).toBe("rgba(201, 162, 255, 0.8)");
-  });
-
-  test("every open source demo runs without errors and fits a small phone", async ({ page }) => {
+  test("open source fits a small phone and shows everything at once with less motion", async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
     await page.setViewportSize({ width: 320, height: 800 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
-    const section = page.locator("#opensource");
-    let seen = 0;
-    for (const [i, name] of (await section.locator(".oss-name button").all()).entries()) {
-      if (i) await name.click();
-      for (const tab of await section.locator(".demo-tabs button").all()) {
-        await tab.click();
-        for (const side of ["Without my fix", "With my fix"]) {
-          await section.getByRole("button", { name: side }).click();
-          const over = await section.locator(".demo-play").evaluate((el) => el.scrollWidth - el.clientWidth);
-          expect(over, `${await tab.innerText()}, ${side}`).toBeLessThanOrEqual(0);
-        }
-        seen++;
-      }
-    }
-    expect(seen).toBe(13);
+    for (const panel of await page.locator(".oss-panel").all()) await expect(panel).toHaveAttribute("data-fixed", "true");
+    for (const part of await page.locator("#opensource [data-watch]").all()) await expect(part).toHaveCSS("opacity", "1");
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
     expect(errors).toEqual([]);
   });
@@ -550,8 +521,9 @@ test.describe("without JavaScript", () => {
     await expect(page.locator(".search-btn")).toBeHidden();
     await expect(page.getByRole("link", { name: "shahryartariq57@gmail.com" })).toBeVisible();
     await expect(page.locator(".heatmap")).toBeVisible();
-    // Every open-source project is written out, without the demo that needs scripts.
-    await expect(page.locator(".oss-body:visible")).toHaveCount(7);
+    // The open source fixes are shown as they are now, without the switch that needs scripts.
+    await expect(page.getByText("The steps of the tour")).toBeVisible();
+    await expect(page.locator(".oss-flip:visible")).toHaveCount(0);
     await expect(page.locator(".stage-pull")).toBeHidden();
   });
 });
@@ -562,7 +534,11 @@ test("prints with dark text, every job and no interactive leftovers", async ({ p
   const ink = await page.evaluate(() => getComputedStyle(document.body).color);
   expect(ink).toBe("rgb(10, 26, 47)");
   await expect(page.locator(".panel:visible")).toHaveCount(8);
-  await expect(page.locator(".oss-body:visible")).toHaveCount(7);
+  // Paper shows the open source fixes as they are now, even if they haven't played yet.
+  await expect(page.locator("#opensource article:visible")).toHaveCount(5);
+  await expect(page.locator(".oss-panel").first()).toHaveAttribute("data-fixed", "false");
+  await expect(page.getByText("The steps of the tour")).toBeVisible();
+  await expect(page.locator(".oss-flip:visible")).toHaveCount(0);
   await expect(page.locator(".stage-pull")).toBeHidden();
   await expect(page.locator("header.top")).toBeHidden();
   await expect(page.locator("form.miner")).toBeHidden();

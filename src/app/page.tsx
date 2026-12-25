@@ -11,7 +11,7 @@ import { StatusBadge, StatusProvider, StatusSentence, StatusSummary } from "@/co
 import { MineMessage } from "@/components/MineMessage";
 import { OpenSource } from "@/components/OpenSource";
 import { clients } from "@/data/clients";
-import { contributions, statusText } from "@/data/opensource";
+import { contributions } from "@/data/opensource";
 import { AREA_LABEL } from "@/data/disciplines";
 import { projects, type Project } from "@/data/projects";
 import { about, profile } from "@/data/profile";
@@ -58,7 +58,6 @@ export default async function Home() {
   const [statuses, calendar] = await Promise.all([getStatuses(), getCalendar()]);
   const gh = calendarStats(calendar.days);
   const tip = blocks[blocks.length - 1];
-  const pulls = contributions.flatMap((c) => c.pulls);
   const featured = projects.filter((p) => p.featured);
   const rest = projects.filter((p) => !p.featured);
 
@@ -387,20 +386,7 @@ export default async function Home() {
         </section>
 
         <section className="section" id="opensource" aria-labelledby="opensource-title">
-          <div className="wrap">
-            <div className="section-head">
-              <h2 className="section-title" id="opensource-title">
-                Open source
-              </h2>
-              <p className="section-note">
-                {pulls.length} pull requests to other people&rsquo;s projects: {statusText({ pulls })}.{" "}
-                <span className="js-only">
-                  Open one to try the bug yourself, then switch my fix on and watch it go away.
-                </span>
-              </p>
-            </div>
-            <OpenSource />
-          </div>
+          <OpenSource />
         </section>
 
         <section className="section" id="about" aria-labelledby="about-title">
