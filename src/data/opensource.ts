@@ -16,7 +16,9 @@ export type Contribution = {
   text: string;
   /** What the merged work did, for a reader who doesn't write code. */
   short?: string;
-  /** The two projects the section leads with also have a headline and their GitHub stars (counted 2026-12-25). */
+  /** One line about the merged work, for the short list on the home page. */
+  brief?: string;
+  /** The two projects the page leads with also have a headline and their GitHub stars (counted 2026-12-25). */
   result?: string;
   stars?: number;
   /** One line of output before and after a merged fix, recorded by running the package. */
@@ -26,7 +28,7 @@ export type Contribution = {
   pulls: Pull[];
 };
 
-/** Said about the projects that have a `result`, under the section's headline. */
+/** Said about the projects that have a `result`, under the page's headline. */
 export const leadIntro = {
   before: "Two of the best-known toolkits for building websites, with around ",
   figure: "100,000 GitHub stars",
@@ -66,6 +68,9 @@ export function pullsLink(pulls: Pull[]): string {
   return `${pulls[0].href.replace(/\/pull\/\d+$/, "/pulls")}?q=is%3Apr+author%3AShahryartariq`;
 }
 
+/** The pull requests of a project that are merged. */
+export const merged = (c: Contribution) => c.pulls.filter((p) => p.merged);
+
 /**
  * Pull requests to other people's projects. Projects with merged work come first, then
  * the ones still in review. When a pull request is closed without merging, take it out.
@@ -89,6 +94,7 @@ export const contributions: Contribution[] = [
     stars: 100_747,
     result: "Missing and wrong instructions, corrected",
     short: "Two pages left settings out, and one explained a setting wrongly. I corrected both, in English and Chinese.",
+    brief: "Missing and wrong instructions, corrected in English and Chinese.",
     pulls: [
       { number: 60043, href: "https://github.com/ant-design/ant-design/pull/60043", merged: "2026-12-14" },
       { number: 60285, href: "https://github.com/ant-design/ant-design/pull/60285", merged: "2026-12-24" },
@@ -100,6 +106,7 @@ export const contributions: Contribution[] = [
     org: "ApostropheCMS",
     text: "A tag that was renamed by transformTags and then discarded could rename the next closing tag at the same depth, which left the output unbalanced. I ran into it while building the reader view for Hashwire, traced it to a stale entry in the parser's state and sent the fix with tests.",
     short: "A security tool that strips unsafe code out of web pages. It no longer breaks the links it leaves behind.",
+    brief: "Strips unsafe code out of web pages. It no longer breaks the links it leaves behind.",
     change: { same: "Docs", before: "</span>", after: "</a>" },
     pulls: [{ number: 5782, href: "https://github.com/apostrophecms/apostrophe/pull/5782", merged: "2026-11-30", version: "2.19.0" }],
   },
@@ -109,6 +116,7 @@ export const contributions: Contribution[] = [
     org: "dcastil",
     text: "Three fixes to the default config, each found by checking merge results against the order of Tailwind's stylesheet: translate-none, scale-none and line-clamp now merge correctly with the classes they conflict with. Those three were merged with tests, and the first is released in v3.7.3. A fourth, in review, stops decoration-clone from being read as an underline colour.",
     short: "Decides which style wins when two of them clash. Three cases where it kept both are fixed.",
+    brief: "Decides which style wins when two of them clash. Three cases are fixed.",
     change: { before: "translate-none", after: "translate-x-8" },
     waiting: "Underline colours stay when they should",
     pulls: [
@@ -124,6 +132,7 @@ export const contributions: Contribution[] = [
     org: "ApostropheCMS",
     text: "Two fixes to the input sanitizer behind ApostropheCMS schema fields: links such as MAILTO: and TEL: are accepted in any letter case (merged), and text that is not a date falls back to the default instead of being stored as a broken date (in review).",
     short: "Cleans up what people type into forms. Email and phone links typed in capitals no longer break.",
+    brief: "Cleans up what people type into forms. Links typed in capitals now work.",
     change: { before: "http://", after: "MAILTO:someone@example.com", joined: true },
     waiting: "Text that isn’t a date is no longer saved as one",
     pulls: [

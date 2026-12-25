@@ -1,6 +1,7 @@
 import { chainData } from "@/data/chain";
 import { clients } from "@/data/clients";
 import { contributions, statusText } from "@/data/opensource";
+import { pages, projectPath } from "@/data/pages";
 import { projects } from "@/data/projects";
 import { about, profile } from "@/data/profile";
 import { span } from "@/lib/chain-core";
@@ -14,6 +15,9 @@ export function GET() {
     "",
     `> ${profile.role} in ${profile.location}. ${profile.lede}`,
     "",
+    "## Pages",
+    ...pages.map((p) => `- [${p.title}](${profile.siteUrl}${p.path}): ${p.description}`),
+    "",
     "## Contact",
     `- Email: ${profile.email}`,
     `- GitHub: ${profile.links.github}`,
@@ -26,7 +30,7 @@ export function GET() {
       .map((d) => `- ${d.org}, ${d.title} (${span(d.start, d.end)}): ${d.summary}`),
     "",
     "## Live projects",
-    ...projects.map((p) => `- [${p.name}](${p.url}): ${p.pitch}${p.repo ? ` Source: ${p.repo}` : ""}`),
+    ...projects.map((p) => `- [${p.name}](${p.url}): ${p.pitch} More: ${profile.siteUrl}${projectPath(p.slug)}${p.repo ? ` Source: ${p.repo}` : ""}`),
     "",
     "## Client work",
     ...clients.map((c) => `- ${c.name} (${c.stack.join(", ")}): ${c.text}`),

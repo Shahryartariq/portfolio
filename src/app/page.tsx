@@ -1,406 +1,203 @@
-import { CommandPalette, type PaletteItem } from "@/components/CommandPalette";
-import { CopyEmail } from "@/components/CopyEmail";
-import { Hash } from "@/components/Hash";
-import { Header, SECTIONS } from "@/components/Header";
-import { BlockExplorer } from "@/components/BlockExplorer";
-import { Disciplines } from "@/components/Disciplines";
-import { GitHubSkyline } from "@/components/GitHubSkyline";
+import Image from "next/image";
+import Link from "next/link";
+import type { CSSProperties } from "react";
+import { AreaStage } from "@/components/AreaStage";
 import { HashName } from "@/components/HashName";
-import { Heatmap } from "@/components/Heatmap";
-import { StatusProvider, StatusSentence } from "@/components/LiveStatus";
-import { MineMessage } from "@/components/MineMessage";
-import { OpenSource } from "@/components/OpenSource";
-import { Projects } from "@/components/Projects";
-import { clients } from "@/data/clients";
-import { contributions } from "@/data/opensource";
-import { projects, publicCode } from "@/data/projects";
-import { about, profile } from "@/data/profile";
-import { getChain } from "@/lib/chain";
-import { getStatuses } from "@/lib/status";
+import { JsonLd } from "@/components/JsonLd";
+import { StatusSentence } from "@/components/LiveStatus";
+import { Medals } from "@/components/Medals";
+import { FixPanel, Merged, OpenSourceTitle } from "@/components/OpenSource";
+import { LogoColours, ProjectLogo } from "@/components/ProjectLogo";
+import { ProjectPanel } from "@/components/Projects";
+import { ShowTitle, Showcase } from "@/components/Showcase";
+import { chainData } from "@/data/chain";
+import { contributions, merged } from "@/data/opensource";
+import { profile } from "@/data/profile";
+import { projects, type Project } from "@/data/projects";
+import { screens } from "@/data/screens";
 import { getCalendar } from "@/lib/calendar";
-import { GITHUB_USER, prettyDate, stats as calendarStats } from "@/lib/contributions";
+import { person } from "@/lib/structured-data";
 
-export const revalidate = 300;
+const bySlug = (slug: string) => projects.find((p) => p.slug === slug) as Project;
+/** The home page shows three products. The rest are one click away. */
+const shown = ["barabar", "satscope", "bitebox"].map(bySlug);
+const strip = ["authforge", "zaproom", "skycast", "luckbox", "whisperbox", "hashwire"];
 
-const REPO = "https://github.com/Shahryartariq/portfolio";
+const [firstFix, ...otherFixes] = contributions.filter((c) => merged(c).length);
+const pullCount = contributions.flatMap((c) => c.pulls).length;
+
+const jobs = chainData.filter((d) => d.kind === "job" && !d.pending).reverse();
+const years = (start: string, end: string | null) => {
+  const [from, to] = [start.slice(0, 4), end?.slice(0, 4) ?? "now"];
+  return from === to ? from : `${from} to ${to}`;
+};
 
 export default async function Home() {
-  // Mining the timeline blocks this process for about a second. Finish it before the
-  // status checks start, so that second isn't counted as a project's response time.
-  const { blocks, pending } = await getChain();
-  const [statuses, calendar] = await Promise.all([getStatuses(), getCalendar()]);
-  const gh = calendarStats(calendar.days);
-  const tip = blocks[blocks.length - 1];
-
-  const palette: PaletteItem[] = [
-    ...SECTIONS.map((s) => ({
-      id: `s-${s.id}`,
-      label: s.label,
-      hint: "Section",
-      action: `#${s.id}`,
-      ...("keywords" in s ? { keywords: s.keywords } : {}),
-    })),
-    ...projects.map((p) => ({
-      id: `p-${p.slug}`,
-      label: p.name,
-      hint: "Open live site",
-      action: p.url,
-      keywords: `${p.stack.join(" ")} project`,
-    })),
-    ...publicCode.map((p) => ({
-      id: `r-${p.slug}`,
-      label: `${p.name} source`,
-      hint: "GitHub",
-      action: p.repo!,
-      keywords: "code repo",
-    })),
-    ...clients
-      .filter((c) => c.href)
-      .map((c) => ({ id: `c-${c.slug}`, label: c.name, hint: "Client site", action: c.href!, keywords: "client work" })),
-    ...contributions.flatMap((c) =>
-      c.pulls.map((pr) => ({
-        id: `o-${pr.number}`,
-        label: `${c.name} pull request #${pr.number}`,
-        hint: pr.merged ? "Merged" : "In review",
-        action: pr.href,
-        keywords: "open source contribution",
-      })),
-    ),
-    { id: "copy-email", label: "Copy email address", hint: profile.email, action: `copy:${profile.email}`, keywords: "contact mail" },
-    { id: "github", label: "GitHub profile", hint: "github.com/Shahryartariq", action: profile.links.github },
-    { id: "linkedin", label: "LinkedIn", hint: "Profile", action: profile.links.linkedin },
-    { id: "x", label: "X (Twitter)", hint: "@M_Shehryartariq", action: profile.links.x },
-    { id: "source", label: "Source of this site", hint: "GitHub", action: REPO, keywords: "code portfolio" },
-    { id: "t-light", label: "Light theme", hint: "Theme", action: "theme:light" },
-    { id: "t-dark", label: "Dark theme", hint: "Theme", action: "theme:dark" },
-    { id: "t-system", label: "Match my device", hint: "Theme", action: "theme:system", keywords: "system auto" },
-  ];
-
-  const current = blocks.find((b) => b.kind === "job" && b.end === null);
-  const person = {
-    "@type": "Person",
-    "@id": `${profile.siteUrl}/#person`,
-    name: profile.name,
-    alternateName: ["Shehryar Tariq", "Muhammad Shehryar", "Shahryar Tariq", "Sherry"],
-    givenName: "Muhammad Shehryar",
-    familyName: "Tariq",
-    jobTitle: current?.title ?? profile.role,
-    ...(current ? { worksFor: { "@type": "Organization", name: current.org } } : {}),
-    description: profile.lede,
-    url: profile.siteUrl,
-    image: `${profile.siteUrl}/opengraph-image`,
-    email: `mailto:${profile.email}`,
-    address: { "@type": "PostalAddress", addressLocality: "Islamabad", addressCountry: "PK" },
-    nationality: { "@type": "Country", name: "Pakistan" },
-    alumniOf: [
-      {
-        "@type": "CollegeOrUniversity",
-        name: "National University of Computer and Emerging Sciences (FAST NUCES)",
-        sameAs: "https://www.nu.edu.pk/",
-      },
-      { "@type": "CollegeOrUniversity", name: "University of Sargodha", sameAs: "https://su.edu.pk/" },
-    ],
-    hasCredential: about.education.map((e) => ({
-      "@type": "EducationalOccupationalCredential",
-      credentialCategory: "degree",
-      name: e.degree,
-    })),
-    knowsAbout: [
-      "Full-stack web development",
-      "TypeScript",
-      "Next.js",
-      "React",
-      "Rust",
-      "Node.js",
-      "PostgreSQL",
-      "Artificial intelligence",
-      "Federated learning",
-      "Blockchain",
-      "Bitcoin",
-      "Web3",
-      "Cyber security",
-      "Application security",
-    ],
-    sameAs: [profile.links.github, profile.links.linkedin, profile.links.x],
-  };
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": "ProfilePage",
-        "@id": `${profile.siteUrl}/#page`,
-        url: profile.siteUrl,
-        name: `${profile.name} | Full-Stack Engineer`,
-        inLanguage: "en",
-        dateCreated: "2026-11-11",
-        // The newest day in the contribution calendar: it only moves when the page's content does.
-        dateModified: calendar.days.at(-1)?.date ?? "2026-11-11",
-        mainEntity: { "@id": `${profile.siteUrl}/#person` },
-      },
-      person,
-      {
-        "@type": "WebSite",
-        "@id": `${profile.siteUrl}/#website`,
-        url: profile.siteUrl,
-        name: profile.name,
-        inLanguage: "en",
-        author: { "@id": `${profile.siteUrl}/#person` },
-      },
-      {
-        "@type": "ItemList",
-        name: "Live projects",
-        itemListElement: projects.map((p, i) => ({
-          "@type": "ListItem",
-          position: i + 1,
-          item: {
-            "@type": "SoftwareSourceCode",
-            name: p.name,
-            url: p.url,
-            description: p.pitch,
-            ...(p.repo ? { codeRepository: p.repo } : {}),
-            programmingLanguage: p.stack,
-            author: { "@id": `${profile.siteUrl}/#person` },
-          },
-        })),
-      },
-    ],
-  };
+  const calendar = await getCalendar();
 
   return (
-    <StatusProvider initial={statuses}>
-      {/* "<" is escaped so no value can ever close the script tag early. */}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
+    <main id="main">
+      <JsonLd
+        graph={[
+          {
+            "@type": "ProfilePage",
+            "@id": `${profile.siteUrl}/#page`,
+            url: profile.siteUrl,
+            name: `${profile.name} | Full-Stack Engineer`,
+            inLanguage: "en",
+            dateCreated: "2026-11-11",
+            // The newest day in the contribution calendar: it only moves when my work does.
+            dateModified: calendar.days.at(-1)?.date ?? "2026-11-11",
+            mainEntity: { "@id": person["@id"] },
+          },
+          person,
+          {
+            "@type": "WebSite",
+            "@id": `${profile.siteUrl}/#website`,
+            url: profile.siteUrl,
+            name: profile.name,
+            inLanguage: "en",
+            author: { "@id": person["@id"] },
+          },
+        ]}
       />
-      <Header />
-      <main id="main">
-        <section className="hero wrap" id="top" aria-labelledby="name">
-          <HashName name={profile.name} />
-          <Disciplines
-            intro={
-              <>
-                <p className="hero-role">
-                  Full-stack engineer working across AI, blockchain and security.
-                </p>
-                <p className="hero-lede">{profile.lede}</p>
-                <p className="actions">
-                  <a className="btn btn-primary" href={`mailto:${profile.email}`}>
-                    Email me
-                  </a>
-                  <a className="btn" href={profile.links.github} target="_blank" rel="noopener me">
-                    GitHub
-                  </a>
-                  <a className="btn" href={profile.links.linkedin} target="_blank" rel="noopener me">
-                    LinkedIn
-                  </a>
-                </p>
-                <p className="hero-now dim">
-                  Now: {tip.title} at {tip.org}, Islamabad. <StatusSentence />
-                </p>
-              </>
-            }
-          />
-        </section>
+      <LogoColours />
 
-        <section className="section" id="projects" aria-labelledby="projects-title">
-          <Projects />
-        </section>
-
-        <section className="section" id="skyline" aria-labelledby="skyline-title">
-          <div className="wrap">
-            <div className="section-head">
-              <h2 className="section-title" id="skyline-title">
-                A year on GitHub, in 3D
-              </h2>
-              <div>
-                <p className="section-note">
-                  Each building is one day of my last year on GitHub. The taller it is, the more I committed that day.{" "}
-                  {calendar.source === "live"
-                    ? "It updates from my profile every few hours."
-                    : "This is a recent snapshot of my profile."}
-                </p>
-                <dl className="skyline-stats">
-                  <div>
-                    <dt>Contributions</dt>
-                    <dd>{gh.total.toLocaleString("en-US")}</dd>
-                  </div>
-                  <div>
-                    <dt>Active days</dt>
-                    <dd>
-                      {gh.activeDays} of {calendar.days.length}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Longest streak</dt>
-                    <dd>{gh.longestStreak} days</dd>
-                  </div>
-                  {gh.busiest && (
-                    <div>
-                      <dt>Busiest day</dt>
-                      <dd>
-                        {gh.busiest.count} on {prettyDate(gh.busiest.date)}
-                      </dd>
-                    </div>
-                  )}
-                </dl>
-              </div>
-            </div>
-            <GitHubSkyline
-              start={calendar.days[0]?.date ?? "2025-01-01"}
-              counts={calendar.days.map((d) => d.count).join(",")}
-              user={GITHUB_USER}
-            >
-              <Heatmap days={calendar.days} />
-            </GitHubSkyline>
-          </div>
-        </section>
-
-        <section className="section" id="experience" aria-labelledby="chain-title">
-          <div className="wrap">
-            <div className="section-head">
-              <h2 className="section-title" id="chain-title">
-                Experience
-              </h2>
-              <p className="section-note">
-                From my first degree to my current job, oldest on the left. Pick a step to see what I worked on there.
-              </p>
-            </div>
-            <BlockExplorer blocks={blocks} pending={pending} />
-          </div>
-        </section>
-
-        <section className="section" id="clients" aria-labelledby="clients-title">
-          <div className="wrap">
-            <div className="section-head">
-              <h2 className="section-title" id="clients-title">
-                Work for clients
-              </h2>
-              <p className="section-note">
-                Built at AmeeqCode. The code belongs to the clients, so there are no repos to show, but I&rsquo;m happy
-                to walk through how they work.
-              </p>
-            </div>
-            <div className="clients">
-              {clients.map((c) => (
-                <article className="client" key={c.slug} aria-labelledby={`c-${c.slug}`}>
-                  <h3 className="client-name" id={`c-${c.slug}`}>
-                    {c.name}
-                  </h3>
-                  <p className="client-meta">{c.stack.join(", ")}</p>
-                  <p>{c.text}</p>
-                  {c.href ? (
-                    <p className="links">
-                      <a href={c.href} target="_blank" rel="noopener">
-                        Visit {new URL(c.href).hostname}
-                      </a>
-                    </p>
-                  ) : (
-                    <span className="private">Internal tool, no public demo</span>
-                  )}
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section className="section" id="opensource" aria-labelledby="opensource-title">
-          <OpenSource />
-        </section>
-
-        <section className="section" id="about" aria-labelledby="about-title">
-          <div className="wrap">
-            <div className="section-head">
-              <h2 className="section-title" id="about-title">
-                About
-              </h2>
-            </div>
-            <div className="about">
-              <div className="about-text">
-                {about.paragraphs.map((p) => (
-                  <p key={p.slice(0, 24)}>{p}</p>
-                ))}
-              </div>
-              <div className="facts">
-                <div>
-                  <h3>Education</h3>
-                  <ul className="edu">
-                    {about.education.map((e) => (
-                      <li key={e.degree}>
-                        <p className="edu-degree">{e.degree}</p>
-                        <p className="edu-meta">
-                          {e.school}, {e.years}
-                        </p>
-                        <p className="edu-note">{e.note}</p>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <div>
-                  <h3>What I work with</h3>
-                  <dl className="skills">
-                    {about.stack.map((g) => (
-                      <div key={g.group} style={{ display: "contents" }}>
-                        <dt>{g.group}</dt>
-                        <dd>{g.items.join(", ")}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                </div>
-                <div>
-                  <h3>Certifications</h3>
-                  <ul className="plain">
-                    {about.certifications.map((c) => (
-                      <li key={c}>{c}</li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section className="section" id="contact" aria-labelledby="contact-title">
-          <div className="wrap">
-            <h2 className="section-title" id="contact-title">
-              Get in touch
-            </h2>
-            <a className="contact-mail" href={`mailto:${profile.email}`}>
-              {profile.email}
-            </a>
+      <section className="home-hero wrap" aria-labelledby="name">
+        <HashName name={profile.name} />
+        <div className="home-intro">
+          <div>
+            <p className="hero-role">Full-stack engineer working across AI, blockchain and security.</p>
+            <p className="hero-lede">{profile.lede}</p>
             <p className="actions">
-              <CopyEmail email={profile.email} />
-              <a className="btn" href={profile.links.github} target="_blank" rel="noopener me">
-                GitHub
-              </a>
-              <a className="btn" href={profile.links.linkedin} target="_blank" rel="noopener me">
-                LinkedIn
-              </a>
-              <a className="btn" href={profile.links.x} target="_blank" rel="noopener me">
-                X
-              </a>
+              <Link className="btn btn-primary" href="/projects">
+                See my projects
+              </Link>
+              <Link className="btn" href="/contact">
+                Contact me
+              </Link>
             </p>
-            <MineMessage to={profile.email} prev={tip.hash} height={tip.height + 1} />
           </div>
-        </section>
-      </main>
-      <footer className="foot">
-        <div className="wrap">
-          <p>
-            © {new Date().getUTCFullYear()} {profile.name}
-          </p>
-          <p>
-            Built with Next.js.{" "}
-            <a href={REPO} target="_blank" rel="noopener">
-              Source on GitHub
-            </a>
-          </p>
-          <p>
-            Tip at height {tip.height}: <Hash value={tip.hash} head={10} tail={4} />
-          </p>
+          <AreaStage />
         </div>
-      </footer>
-      <CommandPalette items={palette} />
-    </StatusProvider>
+        <ul className="proof">
+          <li>
+            <Link href="/open-source">
+              <b>
+                <ProjectLogo slug="material-ui" /> Material UI and <ProjectLogo slug="ant-design" /> Ant Design
+              </b>
+              <span>have merged my fixes</span>
+            </Link>
+          </li>
+          <li>
+            <Link href="/projects">
+              <b>{projects.length} products</b>
+              <span>
+                <StatusSentence />
+              </span>
+            </Link>
+          </li>
+          <li>
+            <Link href="/experience#medals">
+              <b>Gold medal</b>
+              <span>MS in Cyber Security, FAST NUCES</span>
+            </Link>
+          </li>
+        </ul>
+      </section>
+
+      <section className="home-part" aria-labelledby="home-projects">
+        <Showcase className="work">
+          <ShowTitle id="home-projects" text="Products you can open right now" />
+          <div className="work-big work-two">
+            {shown.map((p, i) => (
+              <ProjectPanel key={p.slug} p={p} index={Math.max(0, i - 1)} wide={i === 0} as="h3" />
+            ))}
+          </div>
+          <Link className="home-all" href="/projects" data-watch data-reveal>
+            <span>
+              <b>See all {projects.length} projects</b>
+              <span>{projects.length - shown.length} more, each with its own page</span>
+            </span>
+            <span className="home-strip" aria-hidden="true">
+              {strip.map((slug) => (
+                <Image key={slug} src={screens[slug]} alt="" sizes="160px" />
+              ))}
+            </span>
+          </Link>
+        </Showcase>
+      </section>
+
+      <section className="home-part" aria-labelledby="opensource-title">
+        <Showcase className="oss">
+          <OpenSourceTitle />
+          <div className="oss-big home-oss">
+            <FixPanel c={firstFix} as="h3" />
+            <div className="home-fixes" data-watch data-reveal style={{ "--n": 1 } as CSSProperties}>
+              <ul>
+                {otherFixes.map((c) => (
+                  <li key={c.slug}>
+                    <h3>
+                      <ProjectLogo slug={c.slug} />
+                      {c.name}
+                      <Merged>{merged(c).length === 1 ? "Merged" : `${merged(c).length} merged`}</Merged>
+                    </h3>
+                    <p>{c.brief}</p>
+                  </li>
+                ))}
+              </ul>
+              <Link className="show-go" href="/open-source">
+                See all {pullCount} pull requests and my year on GitHub
+              </Link>
+            </div>
+          </div>
+        </Showcase>
+      </section>
+
+      <section className="home-part" aria-labelledby="home-experience">
+        <Showcase>
+          <ShowTitle id="home-experience" text={`Now at ${jobs[0].org}, with two medals in computing`} />
+          <div className="home-jobs">
+            <div data-watch data-reveal>
+              <ul>
+                {jobs.map((j) => (
+                  <li key={j.id}>
+                    <h3>{j.org}</h3>
+                    <span>{years(j.start, j.end)}</span>
+                    <p>
+                      {j.title}. {j.summary}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+              <Link className="show-go" href="/experience">
+                See my full experience
+              </Link>
+            </div>
+            <Medals />
+          </div>
+        </Showcase>
+      </section>
+
+      <section className="home-part home-end wrap" aria-labelledby="home-contact">
+        <h2 className="show-title show-title-part" id="home-contact">
+          Get in touch
+        </h2>
+        <a className="contact-mail" href={`mailto:${profile.email}`}>
+          {profile.email}
+        </a>
+        <p className="actions">
+          <a className="btn" href={profile.links.github} target="_blank" rel="noopener me">
+            GitHub
+          </a>
+          <a className="btn" href={profile.links.linkedin} target="_blank" rel="noopener me">
+            LinkedIn
+          </a>
+          <Link className="btn" href="/contact">
+            Send a message
+          </Link>
+        </p>
+      </section>
+    </main>
   );
 }

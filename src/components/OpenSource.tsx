@@ -4,6 +4,7 @@ import { Fragment, useEffect, useRef, useState, type CSSProperties, type Pointer
 import {
   contributions,
   leadIntro,
+  merged,
   mergedSearch,
   mergedText,
   pullsLink,
@@ -15,7 +16,6 @@ import { alphaOf, rampColour, rampSteps, tourRows } from "@/data/pull-demos";
 import { LogoColours, ProjectLogo } from "./ProjectLogo";
 import { ShowPanel, Showcase, Words } from "./Showcase";
 
-const merged = (c: Contribution) => c.pulls.filter((p) => p.merged);
 const open = (c: Contribution) => c.pulls.filter((p) => !p.merged);
 
 const leads = contributions.filter((c) => c.result);
@@ -27,7 +27,7 @@ const waitingCount = contributions.flatMap(open).length;
 
 const NewTab = () => <span className="sr-only"> (opens in a new tab)</span>;
 
-function Merged({ children }: { children: ReactNode }) {
+export function Merged({ children }: { children: ReactNode }) {
   return (
     <span className="oss-merged">
       <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -57,13 +57,13 @@ function PullLink({ pull, project, label }: { pull: Pull; project: string; label
 }
 
 /** "My work is in Material UI and Ant Design", in words that rise into place one by one. */
-function Title() {
+export function OpenSourceTitle({ as: Tag = "h2" }: { as?: "h1" | "h2" }) {
   const intro = "My work is in";
   const count = (text: string) => text.split(" ").length;
   // How many words come before each name, counting the "and" in front of it.
   const from = leads.map((_, i) => leads.slice(0, i).reduce((n, c) => n + count(c.name) + 1, count(intro)));
   return (
-    <h2 className="show-title" id="opensource-title" data-watch>
+    <Tag className={Tag === "h1" ? "show-title" : "show-title show-title-part"} id="opensource-title" data-watch>
       <Words text={intro} />
       {leads.map((c, i) => (
         <Fragment key={c.slug}>
@@ -81,7 +81,7 @@ function Title() {
           </span>
         </Fragment>
       ))}
-    </h2>
+    </Tag>
   );
 }
 
@@ -153,7 +153,7 @@ const SCENES: Record<string, { glow: string; Scene: (props: { fixed: boolean }) 
 };
 
 /** One of the two large fixes. It shows the bug first, then puts the fix on by itself. */
-function Panel({ c, index }: { c: Contribution; index: number }) {
+export function FixPanel({ c, index = 0, as: Tag = "h2" }: { c: Contribution; index?: number; as?: "h2" | "h3" }) {
   // The page arrives with the fix on, for readers without scripts and with less motion.
   const [fixed, setFixed] = useState(true);
   const see = useRef<HTMLDivElement>(null);
@@ -190,9 +190,9 @@ function Panel({ c, index }: { c: Contribution; index: number }) {
           {c.name}
           {c.stars && <span className="oss-stars">{starsText(c.stars)} stars</span>}
         </p>
-        <h3 className="show-result" id={`o-${c.slug}`}>
+        <Tag className="show-result" id={`o-${c.slug}`}>
           {c.result}
-        </h3>
+        </Tag>
         <p className="show-short">{c.short}</p>
         <p className="oss-facts">
           <Merged>{mergedText(done)}</Merged>
@@ -232,7 +232,7 @@ export function OpenSource() {
   return (
     <Showcase className="oss">
       <LogoColours />
-      <Title />
+      <OpenSourceTitle as="h1" />
       <div className="show-lead" data-watch data-reveal>
         <p>
           {leadIntro.before}
@@ -248,7 +248,7 @@ export function OpenSource() {
 
       <div className="oss-big">
         {leads.map((c, i) => (
-          <Panel key={c.slug} c={c} index={i} />
+          <FixPanel key={c.slug} c={c} index={i} />
         ))}
       </div>
 
@@ -262,9 +262,9 @@ export function OpenSource() {
             data-reveal
             style={{ "--n": i } as CSSProperties}
           >
-            <h3 className="oss-name" id={`o-${c.slug}`}>
+            <h2 className="oss-name" id={`o-${c.slug}`}>
               {c.name}
-            </h3>
+            </h2>
             <p className="show-short">{c.short}</p>
             {c.change && (
               <p className="oss-line">
@@ -286,7 +286,7 @@ export function OpenSource() {
 
       <div className="oss-wait" data-watch data-reveal>
         <div>
-          <h3 className="oss-name">Waiting for review</h3>
+          <h2 className="oss-name">Waiting for review</h2>
           <p>{waitingCount} more fixes are sent. These are not merged yet.</p>
         </div>
         <ul>
