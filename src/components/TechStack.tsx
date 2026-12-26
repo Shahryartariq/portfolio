@@ -4,6 +4,12 @@ import { about } from "@/data/profile";
 import { NewTab } from "./Projects";
 import { ShowPanel } from "./Showcase";
 
+const CREDITS = "https://github.com/Shahryartariq/portfolio/blob/main/src/logos/README.md";
+
+/** Vercel asks for this statement, word for word, wherever its logos are shown. */
+const VERCEL_NOTICE =
+  "Vercel, the Vercel design, Next.js and related marks, designs and logos are trademarks or registered trademarks of Vercel, Inc. or its affiliates in the US and other countries.";
+
 function Mark({ logo }: { logo: Logo }) {
   return (
     <>
@@ -43,7 +49,14 @@ export function TechStack() {
           </ul>
         </div>
       ))}
-      <p className="tech-credit">Each logo belongs to its owner and links to the project&rsquo;s own site.</p>
+      <p className="tech-credit">
+        Each logo belongs to its owner and links to the project&rsquo;s own site (
+        <a href={CREDITS} target="_blank" rel="noopener">
+          logo credits
+          <NewTab />
+        </a>
+        ). {VERCEL_NOTICE}
+      </p>
     </ShowPanel>
   );
 }

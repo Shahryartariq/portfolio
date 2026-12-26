@@ -44,9 +44,8 @@ export type Logo = { dark: StaticImageData; light?: StaticImageData; href: strin
 
 /**
  * The logos on the About page, by the name used in `about.stack`. Each one links to its
- * project, as several of the owners ask. A tool that is not here is shown by name only: it
- * has no logo of its own (REST), its logo is just its name (gRPC), or its owner asks for
- * written permission first (Tailwind CSS, PostgreSQL, Docker, GitHub Actions, DigitalOcean).
+ * project, as several of the owners ask. A tool that is not here is shown by name only:
+ * `src/logos/README.md` says why, and where each logo comes from.
  */
 export const logos: Record<string, Logo> = {
   TypeScript: { dark: typescript, href: "https://www.typescriptlang.org" },

@@ -2773,6 +2773,7 @@ button.show-go {
   border-top: 1px solid var(--rule);
   color: var(--dim);
   font-size: 0.875rem;
+  text-wrap: pretty;
 }
 
 /* A black logo has a white twin for the dark theme. */
@@ -3459,6 +3460,14 @@ section[tabindex="-1"]:focus {
   }
 
   .project .only-dark {
+    display: none !important;
+  }
+
+  .tech-group .on-light {
+    display: block !important;
+  }
+
+  .tech-group .on-dark {
     display: none !important;
   }
 
