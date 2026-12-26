@@ -14,9 +14,9 @@ My portfolio as a full-stack engineer working across AI, blockchain and security
 | `/projects` | Every product I shipped, with its live status |
 | `/projects/<name>` | One product: its screens, what it does and how it is put together |
 | `/open-source` | Pull requests, and my GitHub year as a 3D city |
-| `/experience` | The timeline, client work and medals |
+| `/experience` | Every job, with the client work inside it, and my medals |
 | `/about` | My photo, story, skills, education and the four areas I work in |
-| `/contact` | Email, links and a message form |
+| `/contact` | A message form beside my photo, email and links |
 
 This used to be one long page. Old links such as `/#opensource` go to the new page (`oldSections` in `src/data/pages.ts`).
 
@@ -28,15 +28,16 @@ This used to be one long page. Old links such as `/#opensource` go to the new pa
 - **Products shown by their real screens.** The projects page leads with Barabar, then three more large panels and a grid of tiles, each with a picture of the running app. Each opens a page about that product, with more screens and the decisions behind it. Every name, message and amount in the pictures is sample data. The open source page shares the same headline and panels (`src/components/Showcase.tsx`).
 - **Live project status.** The server checks each of my live projects, and a slow or failed check is done once more before it counts. The page is saved between visits, so when its checks are more than five minutes old it asks `/api/status` for a new round. If a project stops answering, its panel or tile says so and the headline changes.
 - **Open source, for a reader in a hurry.** The page opens with the two best-known projects that merged my work, Material UI and Ant Design. Each has a large before and after of what the fix changed, which plays once when it comes on screen and can be switched by hand. The smaller merged fixes follow, and work still in review is listed apart and never counted as merged. The before and after results come from running each package, or from the documentation text itself.
-- **A tamper-evident experience timeline.** Each step is SHA-256 hashed with the step before it, mined at build time. Visitors can recheck the whole timeline in their browser with Web Crypto.
-- **Contact with proof of work.** Before the email opens, the browser does a second or two of Hashcash-style work on the message in a Web Worker. A message too long for a mail link is copied instead.
+- **Every job open, newest first.** Each job is a large panel with what I built and what I used. Work for clients sits inside the job it was done for, with a picture of the client's public website. Where that website isn't what I built, the page says so.
+- **A work history that shows edits.** Each entry is SHA-256 hashed with the one before it when the site is built. A small check at the end of the Experience page works the hashes out again in the visitor's browser with Web Crypto.
+- **A simple contact form.** It opens the visitor's own email app with the message filled in; the site sends and stores nothing. A message too long for a mail link is copied instead.
 - **Command palette** (<kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>K</kbd>), dark and light themes with no flash, responsive down to small phones, axe-checked in both themes.
 
 ## SEO
 
 - Every page has its own title, description, canonical address, Open Graph and X cards with a generated image. Robots with `max-image-preview:large`.
 - Structured data: `ProfilePage` with a `Person` (alternate spellings of my name, current job, education, profiles), `WebSite`, an `ItemList` of the live projects, and a `SoftwareApplication` with breadcrumbs on each project page.
-- Every career block's details are in the HTML, even when its tab is closed.
+- Every job and its details are in the HTML, before any script runs.
 - `sitemap.xml`, `robots.txt`, `manifest.webmanifest`, `/llms.txt` (plain-text summary for AI assistants).
 - The hero heading has the same size and line breaks as the canvas, so there's no layout shift (CLS 0).
 - Optional: `GOOGLE_SITE_VERIFICATION`, `BING_SITE_VERIFICATION`, `GA_MEASUREMENT_ID` (see `.env.example`).
@@ -49,9 +50,9 @@ This used to be one long page. Old links such as `/#opensource` go to the new pa
 
 ## Works without the extras
 
-- **No JavaScript:** every job on the experience page is shown, the menu is open, and controls that need scripts are hidden instead of left dead.
+- **No JavaScript:** all text is shown, the menu is open, and controls that need scripts are hidden instead of left dead.
 - **Keyboard:** the 3D city turns with the arrow keys; the command palette opens any page or project, and moves focus to the part of the page it jumps to.
-- **Print / Save as PDF:** dark text on white, all experience expanded, link addresses printed next to project links.
+- **Print / Save as PDF:** dark text on white, light screens, link addresses printed next to project links.
 
 ## Tech
 
@@ -76,8 +77,8 @@ STATUS_SAMPLE_DATA=1 npm run build && npm run test:e2e
 | What | Where |
 | --- | --- |
 | Name, intro, links, about, education, skills | `src/data/profile.ts` |
-| Portrait on the About page (no background of its own) | `src/photos/portrait.webp` |
-| Experience timeline (jobs, studies, highlights) | `src/data/chain.ts` |
+| Portrait on the About and Contact pages (no background of its own) | `src/photos/portrait.webp` |
+| Jobs and studies, with what I built in each | `src/data/chain.ts` |
 | The four areas (text, proof points, tools) | `src/data/disciplines.ts` |
 | Pages (menu, titles, descriptions, old links) | `src/data/pages.ts` |
 | Live projects (every count on the site comes from this list) | `src/data/projects.ts` |
@@ -85,11 +86,11 @@ STATUS_SAMPLE_DATA=1 npm run build && npm run test:e2e
 | Each project's own page (text and screens) | `src/data/project-pages.ts`, pictures in `src/screens/pages` |
 | Open-source pull requests (dates merged, released versions, star counts) | `src/data/opensource.ts` |
 | The two large before and after panels | `src/data/pull-demos.ts`, drawn in `src/components/OpenSource.tsx` |
-| Client work | `src/data/clients.ts` |
+| Client work, shown inside the AmeeqCode job | `src/data/clients.ts`, pictures of public websites in `src/screens/clients` |
 
 To add a project, add it to the three project files above. A unit test fails until it has all of them.
 
-To add a role, append it to the end of `src/data/chain.ts`. An entry with `pending: true` is shown above the chain as unconfirmed and isn't mined.
+To add a role, append it to the end of `src/data/chain.ts`. The page puts it first by its dates. An entry with `pending: true` stays off the site until its details are confirmed.
 
 ## License
 

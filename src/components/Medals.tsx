@@ -21,8 +21,14 @@ function Medal({ metal }: { metal: keyof typeof METAL }) {
   );
 }
 
+type MedalsProps = {
+  as?: "h2" | "h3";
+  /** More to say about each degree, by its name. */
+  notes?: Record<string, string[]>;
+};
+
 /** The two degrees that came with a medal. */
-export function Medals({ as: Tag = "h3" }: { as?: "h2" | "h3" }) {
+export function Medals({ as: Tag = "h3", notes = {} }: MedalsProps) {
   return (
     <ul className="medals">
       {about.education.map((e, i) => (
@@ -34,6 +40,11 @@ export function Medals({ as: Tag = "h3" }: { as?: "h2" | "h3" }) {
             <p>
               {e.school}, {e.years.split(" to ")[1]}
             </p>
+            {notes[e.degree]?.map((n) => (
+              <p className="medal-note" key={n}>
+                {n}
+              </p>
+            ))}
           </div>
         </li>
       ))}

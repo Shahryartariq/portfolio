@@ -30,7 +30,7 @@ export function payload(data: BlockData, height: number, prev: string, nonce: nu
       end,
       place,
       summary,
-      txs: txs.map((t) => ({ title: t.title, detail: t.detail ?? null, href: t.href ?? null })),
+      txs: txs.map((t) => ({ title: t.title, detail: t.detail ?? null, stack: t.stack ?? null, href: t.href ?? null })),
       pending: pending ?? false,
     },
   });

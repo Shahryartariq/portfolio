@@ -659,381 +659,6 @@ kbd {
   }
 }
 
-/* ───────── Chain explorer ───────── */
-.explorer-bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem 1.25rem;
-  align-items: center;
-}
-
-.explorer-hint {
-  margin-left: auto;
-  font-size: var(--step--1);
-}
-
-.verify-result {
-  font-size: 0.9375rem;
-}
-
-.verify-result:empty {
-  display: none;
-}
-
-.verify-result[data-state="ok"] {
-  color: var(--live);
-}
-
-.verify-result[data-state="bad"] {
-  color: var(--down);
-}
-
-.strip {
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x proximity;
-  scrollbar-width: thin;
-  scrollbar-color: var(--rule) transparent;
-  margin-top: 1.25rem;
-  padding: 1.5rem 0 1rem;
-}
-
-.strip-track {
-  display: flex;
-  align-items: flex-start;
-  width: max-content;
-  padding-inline: 0.25rem;
-}
-
-.strip-tabs {
-  display: flex;
-  align-items: flex-start;
-}
-
-.slot {
-  display: flex;
-  align-items: flex-start;
-}
-
-/* the hash link between two blocks, with a pulse travelling along it */
-.link {
-  position: relative;
-  flex: none;
-  width: clamp(1.25rem, 2.6vw, 2.5rem);
-  height: 2px;
-  margin-top: 3.55rem;
-  background: var(--rule);
-  overflow: hidden;
-  transition: background-color 0.25s;
-}
-
-.link::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  width: 60%;
-  background: linear-gradient(90deg, transparent, var(--accent), transparent);
-  translate: -100% 0;
-  animation: flow 2.8s linear infinite;
-  animation-delay: calc(var(--i, 0) * 0.35s);
-}
-
-@keyframes flow {
-  to {
-    translate: 260% 0;
-  }
-}
-
-.link[data-check="ok"] {
-  background: var(--live);
-}
-
-.link[data-check="bad"] {
-  background: var(--down);
-}
-
-.link[data-check="ok"]::after,
-.link[data-check="bad"]::after,
-.link-pending::after {
-  display: none;
-}
-
-.link-pending {
-  background: none;
-  border-top: 2px dashed var(--rule);
-}
-
-.slot-btn {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.15rem;
-  width: 8.25rem;
-  padding: 0.25rem 0.25rem 0.5rem;
-  border: 0;
-  border-radius: 6px;
-  background: none;
-  cursor: pointer;
-  scroll-snap-align: center;
-  text-align: center;
-}
-
-div.slot-btn {
-  cursor: default;
-}
-
-.cube {
-  width: 6.6rem;
-  height: auto;
-  overflow: visible;
-  transition: translate 0.2s ease, filter 0.2s;
-}
-
-.cube polygon {
-  stroke: var(--rule);
-  stroke-width: 1.5;
-  stroke-linejoin: round;
-  transition: fill 0.2s, stroke 0.2s;
-}
-
-.cube-top {
-  fill: var(--deck-hi);
-}
-
-.cube-left {
-  fill: var(--deck);
-}
-
-.cube-right {
-  fill: color-mix(in srgb, var(--deck) 55%, var(--night));
-}
-
-.cube-label {
-  fill: var(--ink);
-  font-family: var(--sans);
-  font-size: 21px;
-  font-weight: 800;
-  font-stretch: 115%;
-}
-
-.cube-sub {
-  fill: var(--dim);
-  font-family: var(--mono);
-  font-size: 10px;
-}
-
-.slot-btn:hover .cube {
-  translate: 0 -4px;
-}
-
-.slot-btn[aria-selected="true"] .cube {
-  translate: 0 -10px;
-  filter: drop-shadow(0 12px 16px color-mix(in srgb, var(--accent) 30%, transparent));
-}
-
-.slot-btn[aria-selected="true"] .cube-top {
-  fill: var(--accent);
-  stroke: var(--accent);
-}
-
-.slot-btn[aria-selected="true"] .cube-left {
-  fill: color-mix(in srgb, var(--accent) 72%, var(--night));
-  stroke: var(--accent);
-}
-
-.slot-btn[aria-selected="true"] .cube-right {
-  fill: color-mix(in srgb, var(--accent) 45%, var(--night));
-  stroke: var(--accent);
-}
-
-.slot-btn[aria-selected="true"] .cube-label {
-  fill: var(--accent-ink);
-}
-
-.slot-btn[aria-selected="true"] .cube-sub {
-  fill: var(--accent-ink);
-}
-
-.slot[data-check="ok"] .cube polygon {
-  stroke: var(--live);
-}
-
-.slot[data-check="bad"] .cube polygon {
-  stroke: var(--down);
-}
-
-.cube[data-pending] polygon {
-  fill: none;
-  stroke-dasharray: 4 4;
-}
-
-.cube[data-pending] .cube-label,
-.cube[data-pending] .cube-sub {
-  fill: var(--dim);
-}
-
-.slot-org {
-  margin-top: 0.4rem;
-  font-weight: 650;
-  font-size: 0.9375rem;
-  line-height: 1.25;
-}
-
-.slot-btn[aria-selected="true"] .slot-org {
-  color: var(--accent);
-}
-
-.slot-year {
-  font-size: var(--step--1);
-  color: var(--dim);
-  font-variant-numeric: tabular-nums;
-}
-
-.block-card {
-  border: 1px solid var(--rule);
-  border-radius: 4px;
-  background: var(--deck);
-  box-shadow: var(--shadow);
-}
-
-.panel {
-  position: relative;
-  margin-top: 0.75rem;
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--rule));
-  overflow: hidden;
-}
-
-.panel-height {
-  position: absolute;
-  right: 1.25rem;
-  top: 0.25rem;
-  font-size: clamp(4rem, 11vw, 8.5rem);
-  font-weight: 800;
-  font-stretch: 125%;
-  line-height: 1;
-  letter-spacing: -0.04em;
-  color: color-mix(in srgb, var(--accent) 16%, transparent);
-  pointer-events: none;
-  user-select: none;
-}
-
-.block-main {
-  position: relative;
-  padding: clamp(1.1rem, 2.6vw, 1.75rem) clamp(1.1rem, 2.6vw, 1.75rem) 1rem;
-}
-
-.block-top {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1rem;
-  align-items: baseline;
-}
-
-.block-org {
-  font-size: var(--step-2);
-  font-weight: 760;
-  font-stretch: 115%;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-}
-
-.block-when {
-  color: var(--dim);
-  font-size: var(--step--1);
-  font-variant-numeric: tabular-nums;
-}
-
-.block-title {
-  margin-top: 0.35rem;
-  font-weight: 500;
-}
-
-.block-summary {
-  margin-top: 0.35rem;
-  color: var(--dim);
-  max-width: 60ch;
-}
-
-.txs {
-  position: relative;
-  padding: 0 clamp(1.1rem, 2.6vw, 1.75rem) 1.25rem;
-}
-
-.txs-head {
-  color: var(--dim);
-  font-size: var(--step--1);
-  margin-bottom: 0.75rem;
-}
-
-.txs ol {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-  gap: 1rem 1.75rem;
-  counter-reset: tx;
-}
-
-.txs li {
-  padding-left: 0.9rem;
-  border-left: 2px solid var(--rule);
-}
-
-.tx-title {
-  font-weight: 650;
-}
-
-.tx-detail {
-  color: var(--dim);
-  font-size: 0.9375rem;
-  max-width: 62ch;
-}
-
-.block-proof {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-  gap: 0.5rem 1.5rem;
-  padding: 0.85rem clamp(1.1rem, 2.6vw, 1.75rem);
-  border-top: 1px dashed var(--rule);
-  font-size: 0.8125rem;
-}
-
-.block-proof dt {
-  color: var(--dim);
-  font-size: 0.75rem;
-}
-
-.block-proof dd {
-  overflow-wrap: anywhere;
-}
-
-.integrity {
-  margin-top: 1.5rem;
-  display: grid;
-  gap: 0.85rem;
-  max-width: 46rem;
-}
-
-.integrity-text {
-  color: var(--dim);
-  font-size: 0.9375rem;
-}
-
-.block-proof-wrap summary {
-  cursor: pointer;
-  padding: 0.65rem clamp(1.1rem, 2.6vw, 1.75rem);
-  border-top: 1px dashed var(--rule);
-  color: var(--dim);
-  font-size: var(--step--1);
-}
-
-.block-proof-wrap summary:hover {
-  color: var(--ink);
-}
-
-.block-proof-wrap .block-proof {
-  border-top: 0;
-  padding-top: 0;
-}
-
 /* ───────── Hash name ───────── */
 /*
  * The heading and the canvas share one size rule: the widest line fills the
@@ -1083,24 +708,7 @@ div.slot-btn {
   color: transparent;
 }
 
-/* ───────── Message miner ───────── */
-.miner {
-  margin-top: clamp(2.5rem, 6vw, 4rem);
-  max-width: 46rem;
-  padding: clamp(1.25rem, 3vw, 2rem);
-  border: 1px solid var(--rule);
-  border-radius: 4px;
-  background: var(--deck);
-  box-shadow: var(--shadow);
-}
-
-.miner-title {
-  font-size: var(--step-1);
-  font-weight: 720;
-  font-stretch: 112%;
-  margin-bottom: 0.35rem;
-}
-
+/* ───────── Form fields ───────── */
 .field-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1145,55 +753,9 @@ div.slot-btn {
   font-size: 0.9375rem;
 }
 
-.miner-live {
-  margin-top: 1.25rem;
-  display: grid;
-  gap: 0.6rem;
-  justify-items: start;
-}
-
-.miner-live p:first-child {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1.25rem;
-}
-
-.miner-try {
-  color: var(--accent);
-  overflow-wrap: anywhere;
-}
-
-.miner-stats {
-  display: grid;
-  gap: 0.6rem;
-  margin-top: 1rem;
-  font-size: 0.8125rem;
-}
-
-.miner-stats dt {
-  color: var(--dim);
-  font-size: 0.75rem;
-}
-
-.miner-stats dd {
-  overflow-wrap: anywhere;
-}
-
 @media (max-width: 560px) {
   .field-row {
     grid-template-columns: 1fr;
-  }
-  .explorer-hint {
-    margin-left: 0;
-  }
-  .slot-btn {
-    width: 7rem;
-  }
-  .cube {
-    width: 5.6rem;
-  }
-  .link {
-    margin-top: 3rem;
   }
 }
 
@@ -1390,55 +952,6 @@ div.slot-btn {
   font-size: 0.9375rem;
 }
 
-/* ───────── Client work ───────── */
-.clients {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--gap);
-}
-
-.client {
-  padding-top: 1.1rem;
-  border-top: 3px solid var(--ink);
-}
-
-.client-name {
-  font-size: var(--step-1);
-  font-weight: 720;
-  font-stretch: 112%;
-  line-height: 1.2;
-}
-
-.client-meta {
-  margin-top: 0.25rem;
-  font-size: var(--step--1);
-  color: var(--dim);
-}
-
-.client p {
-  margin-top: 0.85rem;
-  color: var(--dim);
-  font-size: 0.9375rem;
-}
-
-.client .links {
-  margin-top: 1rem;
-}
-
-.private {
-  display: inline-block;
-  margin-top: 1rem;
-  font-size: var(--step--1);
-  color: var(--dim);
-}
-
-@media (max-width: 860px) {
-  .clients {
-    grid-template-columns: 1fr;
-    gap: 2.25rem;
-  }
-}
-
 /* ───────── Projects and open source share this: a large headline, then panels that arrive once ───────── */
 .show {
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -1531,6 +1044,15 @@ div.slot-btn {
   text-decoration-thickness: 1.5px;
   text-underline-offset: 0.3em;
   transition: text-decoration-color 0.2s;
+}
+
+button.show-go {
+  padding: 0.25rem 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  text-decoration-line: underline;
+  cursor: pointer;
 }
 
 .show-go:hover {
@@ -3109,7 +2631,7 @@ div.slot-btn {
   font-weight: 680;
 }
 
-.portrait span {
+.portrait figcaption span {
   color: var(--dim);
   font-size: 0.9375rem;
 }
@@ -3198,7 +2720,416 @@ div.slot-btn {
   }
 }
 
-/* ───────── Contact & footer ───────── */
+/* ───────── Experience: one panel for each job, newest first ───────── */
+.jobs .home-all {
+  margin: 0;
+}
+
+.jobs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.job {
+  padding: var(--pad);
+}
+
+.job-wide {
+  grid-column: 1 / -1;
+}
+
+.job-split {
+  display: grid;
+  grid-template-columns: minmax(0, 0.74fr) minmax(0, 1fr);
+  gap: 1.5rem clamp(2rem, 5vw, 4.5rem);
+}
+
+.job-when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.8rem;
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.job-now {
+  padding: 0.1rem 0.7rem;
+  border-radius: 99px;
+  background: var(--ok-bg);
+  color: var(--ok);
+  font-size: 0.9375rem;
+  font-weight: 680;
+}
+
+.job h2 {
+  margin-top: 0.7rem;
+  font-size: clamp(1.7rem, 3.2vw, 2.6rem);
+  font-weight: 740;
+  font-stretch: 110%;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+}
+
+.job h2 span {
+  display: block;
+  color: var(--dim);
+  font-size: 0.62em;
+  font-weight: 620;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+
+.job-sum {
+  max-width: 34rem;
+  margin-top: 1rem;
+  font-size: 1.125rem;
+  line-height: 1.5;
+}
+
+.job-list {
+  display: grid;
+  gap: 1.4rem;
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--rule);
+}
+
+.job-many {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2rem clamp(1.5rem, 3vw, 2.5rem);
+  margin-top: clamp(1.5rem, 2.5vw, 2rem);
+  padding-top: clamp(1.5rem, 2.5vw, 2rem);
+  border-top: 1px solid var(--rule);
+}
+
+.job-did h3,
+.job-client h3 {
+  font-size: 1.3rem;
+  font-weight: 700;
+  font-stretch: 106%;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+
+.job-did p,
+.job-client p {
+  margin-top: 0.4rem;
+  color: var(--dim);
+}
+
+.job .job-tech {
+  margin-top: 0.6rem;
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 560;
+}
+
+/* Client work sits inside the job it was done for. */
+.job-clients {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: clamp(1.75rem, 3vw, 2.5rem) calc(var(--pad) * -1) calc(var(--pad) * -1);
+  border-top: 1px solid var(--rule);
+}
+
+.job-client {
+  display: flex;
+  flex-direction: column;
+  padding: var(--pad) var(--pad) 0;
+}
+
+.job-client-lead {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 0.74fr) minmax(0, 1fr);
+  gap: 0 clamp(1.5rem, 3vw, 2.75rem);
+  align-items: center;
+  padding: 0 0 0 var(--pad);
+  border-bottom: 1px solid var(--rule);
+}
+
+.job-client-lead > div:first-child {
+  padding-block: var(--pad);
+}
+
+.job-client + .job-client + .job-client {
+  border-left: 1px solid var(--rule);
+}
+
+.job-client .show-go {
+  display: inline-block;
+  margin-top: 0.9rem;
+}
+
+.job-shot {
+  overflow: hidden;
+  margin: 1.75rem calc(var(--pad) * -1) 0 0;
+  border-radius: 12px 0 0 0;
+  box-shadow: var(--edge), var(--lift);
+}
+
+.job-shot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 0 0;
+}
+
+.job-client:not(.job-client-lead) .job-shot {
+  height: 15rem;
+  margin-top: auto;
+}
+
+.job-client:not(.job-client-lead) .show-go {
+  margin-bottom: 1.75rem;
+}
+
+.job-client-lead .job-shot {
+  align-self: end;
+  height: 21rem;
+  margin: var(--pad) 0 0;
+}
+
+.job-docs {
+  margin-top: auto;
+  padding-block: 1.75rem var(--pad);
+}
+
+.job-docs p {
+  margin: 0 0 0.7rem;
+}
+
+.job-docs li {
+  padding-block: 0.7rem;
+  border-top: 1px solid var(--rule);
+  font-size: 1.125rem;
+  font-weight: 640;
+}
+
+.job-docs li:last-child {
+  padding-bottom: 0;
+}
+
+/* The check that nobody rewrote the history: kept small, at the end. */
+.seal {
+  margin-top: clamp(3rem, 6vw, 4.5rem);
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--rule);
+  color: var(--dim);
+  font-size: 0.9375rem;
+}
+
+.seal-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4rem 1.25rem;
+}
+
+.seal summary {
+  padding-block: 0.25rem;
+  cursor: pointer;
+}
+
+.seal details ol {
+  display: grid;
+  gap: 0.3rem 1.5rem;
+  margin-top: 0.5rem;
+}
+
+.seal details li {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+
+.verify-result:empty {
+  display: none;
+}
+
+.verify-result[data-state="ok"] {
+  color: var(--live);
+}
+
+.verify-result[data-state="bad"] {
+  color: var(--down);
+}
+
+.job-client .job-note {
+  margin-top: 0.6rem;
+  font-size: 0.9375rem;
+}
+
+.medal .medal-note {
+  margin-top: 0.5rem;
+  color: var(--ink);
+}
+
+.job-split > .job-sum {
+  align-self: end;
+  margin: 0;
+}
+
+@media (max-width: 860px) {
+  .jobs,
+  .job-many,
+  .job-split,
+  .job-clients,
+  .job-client-lead {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .job-client-lead > div:first-child {
+    padding-bottom: 0;
+    padding-right: var(--pad);
+  }
+
+  .job-client-lead .job-shot,
+  .job-client:not(.job-client-lead) .job-shot {
+    height: auto;
+    aspect-ratio: 16 / 9;
+  }
+
+  .job-client-lead .job-shot {
+    margin-top: 1.5rem;
+  }
+
+  .job-client + .job-client + .job-client {
+    border-top: 1px solid var(--rule);
+    border-left: 0;
+  }
+
+  .seal details li {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 0.5rem;
+  }
+}
+
+/* ───────── Contact: the form, with my photo beside it ───────── */
+.contact {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 23rem);
+  gap: clamp(1.75rem, 3vw, 2.5rem) clamp(2rem, 5vw, 4rem);
+  margin-top: clamp(2rem, 4vw, 3rem);
+}
+
+.contact .portrait {
+  grid-area: auto;
+}
+
+.contact-form {
+  display: flex;
+  flex-direction: column;
+  padding: clamp(1.25rem, 3vw, 2.25rem);
+  border-radius: 14px;
+  background: var(--deck);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--rule) 70%, transparent);
+}
+
+.contact-form h2 {
+  font-size: clamp(1.5rem, 2.6vw, 2rem);
+  font-weight: 720;
+  font-stretch: 108%;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+
+.contact-form .field {
+  margin-top: 1.25rem;
+}
+
+/* The message box grows until the form is as tall as the photo card. */
+.contact-form > .field {
+  flex: 1;
+  grid-template-rows: auto 1fr;
+}
+
+.contact-form .field input,
+.contact-form .field textarea {
+  padding: 0.8rem 0.9rem;
+  border-radius: 8px;
+}
+
+.contact-form .btn {
+  min-height: 3.1rem;
+  padding-inline: 1.6rem;
+  border-radius: 8px;
+  font-size: 1.0625rem;
+}
+
+.contact-send {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8rem 1.25rem;
+  margin-top: 1.5rem;
+}
+
+.contact-send p {
+  flex: 1 1 14rem;
+  color: var(--dim);
+  font-size: 0.9375rem;
+}
+
+.contact-after {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem 1.25rem;
+  margin-top: 1rem;
+}
+
+.contact-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.25rem;
+  padding: 0 1.35rem 1.35rem;
+}
+
+.contact-links a:first-child {
+  flex-basis: 100%;
+}
+
+.contact-links a {
+  padding-block: 0.25rem;
+}
+
+@media (max-width: 860px) {
+  .contact {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The photo comes first, small, so the form is still on the first screen. */
+  .contact .portrait {
+    order: -1;
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    width: 100%;
+  }
+
+  .contact .portrait img {
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 0;
+  }
+
+  .contact .portrait figcaption {
+    align-content: center;
+    padding: 1rem 1.1rem;
+  }
+
+  .contact-links {
+    gap: 0 1rem;
+    grid-column: 1 / -1;
+    padding: 0.7rem 1.1rem 0.8rem;
+  }
+}
+
+/* ───────── Email & footer ───────── */
 .contact-mail {
   display: inline-block;
   margin-top: 1.5rem;
@@ -3321,20 +3252,6 @@ div.slot-btn {
   border-color: var(--down);
 }
 
-.miner-hint {
-  margin-top: 0.9rem;
-  font-size: 0.875rem;
-}
-
-.miner-done:focus,
-.miner-live:focus {
-  outline: none;
-}
-
-.miner-long {
-  margin-top: 1rem;
-}
-
 /* Footer links were 19px tall: too small a target on phones. */
 .foot a {
   display: inline-block;
@@ -3386,11 +3303,8 @@ section[tabindex="-1"]:focus {
   .project-next,
   .skyline-stage,
   .skyline-bar,
-  .strip,
-  .integrity,
-  .block-proof-wrap,
-  .panel-height,
-  .miner,
+  .seal,
+  .contact-form,
   .palette,
   .hash-name canvas,
   .js-only {
@@ -3404,14 +3318,6 @@ section[tabindex="-1"]:focus {
   /* The bars are the picture, so keep their colour on paper. */
   .oss-ramp i {
     print-color-adjust: exact;
-  }
-
-  .panel[hidden] {
-    display: block !important;
-  }
-
-  .panel + .panel {
-    margin-top: 1rem;
   }
 
   .section {
@@ -3465,10 +3371,8 @@ section[tabindex="-1"]:focus {
   .pairs div,
   .medal,
   .work-more li,
-  .client,
   .show-panel,
   .oss-small,
-  .panel,
   .area {
     break-inside: avoid;
   }
