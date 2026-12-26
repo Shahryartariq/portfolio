@@ -328,6 +328,26 @@ test.describe("pages", () => {
     expect(shift).toBeLessThan(0.01);
   });
 
+  test("the tools I work with are grouped, with logos that suit the theme", async ({ page }) => {
+    for (const theme of ["dark", "light"] as const) {
+      await page.emulateMedia({ colorScheme: theme });
+      await page.goto("/about");
+      const panel = page.getByRole("article", { name: "What I work with" });
+      await panel.scrollIntoViewIfNeeded();
+      await expect(panel.locator("h3")).toHaveText(["Languages", "Frontend", "Backend", "Data", "Web3", "Ops"]);
+      await expect(panel.locator("li")).toHaveCount(33);
+      // One logo for each linked tool, and never the one made for the other theme.
+      const shown = panel.locator("li img:visible");
+      await expect(shown).toHaveCount(26);
+      await expect(panel.locator(`img.on-${theme === "dark" ? "light" : "dark"}:visible`)).toHaveCount(0);
+      for (const img of await shown.all()) {
+        await img.scrollIntoViewIfNeeded();
+        await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+      }
+      await expect(panel.getByRole("link", { name: /^Rust/ })).toHaveAttribute("href", "https://www.rust-lang.org");
+    }
+  });
+
   test("the 3D object follows the area in view", async ({ page }) => {
     await page.goto("/about");
     const stage = page.locator(".stage3d");

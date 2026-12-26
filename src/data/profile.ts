@@ -51,7 +51,7 @@ export const about = {
     { group: "Frontend", items: ["React", "Next.js", "Vue", "Tailwind CSS", "shadcn/ui"] },
     { group: "Backend", items: ["Node.js", "Actix Web", "Django", "Better Auth", "REST", "gRPC"] },
     { group: "Data", items: ["PostgreSQL", "MongoDB", "Drizzle", "Prisma", "Supabase", "Firebase"] },
-    { group: "Web3", items: ["Bitcoin (PSBT, BIP-322, Ordinals)", "Substrate", "Solidity", "ethers.js"] },
+    { group: "Web3", items: [{ name: "Bitcoin", note: "PSBT, BIP-322, Ordinals" }, "Substrate", "Solidity", "ethers.js"] },
     { group: "Ops", items: ["Docker", "Podman", "Jenkins", "GitHub Actions", "Vercel", "DigitalOcean"] },
-  ],
+  ] satisfies { group: string; items: (string | { name: string; note: string })[] }[],
 };

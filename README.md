@@ -28,6 +28,7 @@ This used to be one long page. Old links such as `/#opensource` go to the new pa
 - **Products shown by their real screens.** The projects page leads with Barabar, then three more large panels and a grid of tiles, each with a picture of the running app. Each opens a page about that product, with more screens and the decisions behind it. Every name, message and amount in the pictures is sample data. The open source page shares the same headline and panels (`src/components/Showcase.tsx`).
 - **Live project status.** The server checks each of my live projects, and a slow or failed check is done once more before it counts. The page is saved between visits, so when its checks are more than five minutes old it asks `/api/status` for a new round. If a project stops answering, its panel or tile says so and the headline changes.
 - **Open source, for a reader in a hurry.** The page opens with the two best-known projects that merged my work, Material UI and Ant Design. Each has a large before and after of what the fix changed, which plays once when it comes on screen and can be switched by hand. The smaller merged fixes follow, and work still in review is listed apart and never counted as merged. The before and after results come from running each package, or from the documentation text itself.
+- **My tools, with their logos.** The About page lists what I work with in one panel, a line for each group. Black logos have a white twin for the dark theme. A tool whose owner restricts its logo is shown by name only ([logo credits](src/logos/README.md)).
 - **Every job open, newest first.** Each job is a large panel with what I built and what I used. Work for clients sits inside the job it was done for, with a picture of the client's public website. Where that website isn't what I built, the page says so.
 - **A work history that shows edits.** Each entry is SHA-256 hashed with the one before it when the site is built. A small check at the end of the Experience page works the hashes out again in the visitor's browser with Web Crypto.
 - **A simple contact form.** It opens the visitor's own email app with the message filled in; the site sends and stores nothing. A message too long for a mail link is copied instead.
@@ -77,6 +78,7 @@ STATUS_SAMPLE_DATA=1 npm run build && npm run test:e2e
 | What | Where |
 | --- | --- |
 | Name, intro, links, about, education, skills | `src/data/profile.ts` |
+| Logos of the tools in the skills list | `src/data/logos.ts`, files and credits in `src/logos` |
 | Portrait on the About and Contact pages (no background of its own) | `src/photos/portrait.webp` |
 | Jobs and studies, with what I built in each | `src/data/chain.ts` |
 | The four areas (text, proof points, tools) | `src/data/disciplines.ts` |
@@ -94,4 +96,4 @@ To add a role, append it to the end of `src/data/chain.ts`. The page puts it fir
 
 ## License
 
-MIT for the code. The written content and personal details are mine.
+MIT for the code. The written content and personal details are mine, and the logos in `src/logos` belong to their owners.
