@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import { Disciplines } from "@/components/Disciplines";
-import { about, profile } from "@/data/profile";
+import { Portrait } from "@/components/Portrait";
+import { about } from "@/data/profile";
 import { page, pageMetadata } from "@/lib/page-metadata";
-import portrait from "@/photos/portrait.webp";
 
 export const metadata: Metadata = pageMetadata(page("/about"));
 
@@ -15,15 +14,7 @@ export default function AboutPage() {
           <h1 className="show-title" id="about-title">
             About me
           </h1>
-          <figure className="portrait">
-            <Image src={portrait} alt={`Portrait of ${profile.name}`} sizes="(max-width: 860px) 90vw, 400px" preload />
-            <figcaption>
-              <b>{profile.name}</b>
-              <span>
-                {profile.role}, {profile.location}
-              </span>
-            </figcaption>
-          </figure>
+          <Portrait sizes="(max-width: 860px) 90vw, 400px" />
           <div className="about-text">
             {about.paragraphs.map((p) => (
               <p key={p.slice(0, 24)}>{p}</p>

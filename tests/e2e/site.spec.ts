@@ -166,116 +166,90 @@ test.describe("pages", () => {
     await expect(page.locator(".home-say")).toContainText("Wallet tools");
   });
 
-  test("verifies the experience timeline in the browser", async ({ page }) => {
+  test("the experience page shows every job open, newest first, with client work inside its job", async ({ page }) => {
     await page.goto("/experience");
+    await expect(page.locator(".job h2")).toHaveText([/^VisionTech/, /^Fiverr and Upwork/, /^Devsinc/, /^Plutus/, /^AmeeqCode/]);
+    await expect(page.locator(".job-now")).toHaveCount(2);
+    await expect(page.locator(".jobs").getByRole("link", { name: /14 products of my own/ })).toHaveAttribute("href", "/projects");
+    const job = page.getByRole("article", { name: /AmeeqCode/ });
+    await expect(job).toContainText("Jun 2023 to Feb 2025");
+    await expect(job.locator("#clients h3")).toHaveText(["Shariyah Review Bureau", "LC Management", "ICSI"]);
+    for (const site of ["shariyah.net", "icsi.com.pk"])
+      await expect(job.getByRole("link", { name: `Visit ${site}` })).toHaveAttribute("href", `https://${site}/`);
+    // The bureau's website isn't what I built, so the page says so. The internal tool has no picture.
+    await expect(job).toContainText("The system I built is internal.");
+    const pictures = job.getByRole("img");
+    await expect(pictures).toHaveCount(2);
+    for (const picture of await pictures.all()) {
+      await picture.scrollIntoViewIfNeeded();
+      await expect.poll(() => picture.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+    }
+    await expect(page.locator("#medals")).toContainText("Thesis: smart contract for secure federated learning");
+  });
+
+  test("checks the experience entries in the browser", async ({ page }) => {
+    await page.goto("/experience");
+    await expect(page.locator(".seal .mono").first()).toBeHidden();
     await page.getByRole("button", { name: "Check it in your browser" }).click();
-    await expect(page.locator(".verify-result")).toContainText("Intact. Your browser rehashed all 8 steps");
-    await expect(page.locator(".link[data-check=ok]")).toHaveCount(7);
+    await expect(page.locator(".verify-result")).toHaveText("All 8 entries match.");
+    await page.getByText("Show the SHA-256 hashes").click();
+    await expect(page.locator(".seal .mono")).toHaveCount(8);
+    await expect(page.locator(".seal .mono").first()).toHaveText(/^0000[0-9a-f]{60}$/);
   });
 
-  test("explorer opens on the newest block and switches with clicks and arrow keys", async ({ page }) => {
-    await page.goto("/experience");
-    const panel = page.getByRole("tabpanel");
-    await expect(page.getByRole("tab")).toHaveCount(8);
-    await expect(page.getByTestId("pending-block")).toHaveCount(0);
-    await expect(page.getByRole("tab", { selected: true })).toContainText("VisionTech");
-    await expect(panel).toContainText("Feb 2026 to now");
-    await page.getByRole("tab", { name: /Own work/ }).click();
-    await expect(panel.getByRole("link", { name: "Satscope" })).toBeVisible();
-    await page.getByRole("tab", { name: /AmeeqCode/ }).click();
-    await expect(panel).toContainText("LC Management");
-    await expect(panel).toContainText("Jun 2023 to Feb 2025");
-    await page.keyboard.press("ArrowLeft");
-    await expect(page.getByRole("tab", { selected: true })).toContainText("FAST NUCES");
-    await expect(page.getByRole("tab", { selected: true })).toBeFocused();
-    await page.keyboard.press("Home");
-    await expect(panel).toContainText("University of Sargodha");
-  });
-
-  test("mines a visitor's message and builds the email", async ({ page }) => {
-    test.setTimeout(90_000);
+  test("the contact form checks the fields, then opens an email with the message", async ({ page }) => {
     await page.goto("/contact");
-    await page.getByRole("button", { name: "Do the work and send" }).click();
+    const send = page.getByRole("button", { name: "Send message" });
+    const message = page.getByLabel("Message", { exact: true });
+    await expect(page.locator(".contact-send")).toContainText("Opens your email app");
+    await send.click();
     await expect(page.locator(".field-error")).toHaveText("Add your name so I know who the message is from.");
     await expect(page.getByLabel("Your name")).toBeFocused();
     await page.getByLabel("Your name").fill("Ayesha from Acme");
-    await page.getByLabel("Message").fill("We'd like to talk about a Rust role.");
-    // A broken reply address is caught before any work is done.
+    await message.fill("We'd like to talk about a Rust role.");
     await page.getByLabel(/Your email/).fill("not-an-email");
-    await page.getByRole("button", { name: "Do the work and send" }).click();
+    await send.click();
     await expect(page.locator(".field-error")).toContainText("doesn\u2019t look right");
     await expect(page.getByLabel(/Your email/)).toHaveAttribute("aria-invalid", "true");
-    await expect(page.getByTestId("mined")).toHaveCount(0);
+    await expect(page.getByLabel(/Your email/)).toBeFocused();
+    await expect(page.locator(".contact-after")).toHaveCount(0);
     await page.getByLabel(/Your email/).fill("ayesha@acme.example");
-    await page.getByRole("button", { name: "Do the work and send" }).click();
-    const done = page.getByTestId("mined");
-    await expect(done).toBeVisible({ timeout: 60_000 });
-    await expect(done).toContainText("Proof of work done");
-    await expect(done).toContainText("step #8");
-    const href = await done.getByRole("link", { name: "Send it by email" }).getAttribute("href");
-    expect(href).toMatch(/^mailto:shahryartariq57@gmail\.com\?subject=Message%20from%20Ayesha%20from%20Acme&body=/);
-    expect(decodeURIComponent(href!)).toMatch(/hash {3}0000[0-9a-f]{60}/);
-    expect(decodeURIComponent(href!)).toContain("reply  ayesha@acme.example");
-    // Focus follows the result, and there is a way out for visitors with no mail app.
-    await expect(done).toBeFocused();
-    await expect(done).toContainText("No email app on this device?");
-    await done.getByRole("button", { name: "Copy the message instead" }).click();
-    await expect(done.getByRole("button", { name: /Copied|Copy the message instead/ })).toBeVisible();
-    await done.getByRole("button", { name: "Write another" }).click();
-    await expect(page.getByRole("button", { name: "Do the work and send" })).toBeVisible();
+    await send.click();
+    await expect(page.locator(".field-error")).toHaveCount(0);
+    await expect(page.locator(".contact-send")).toContainText("Your email app should be open now. Press send there.");
+    const again = page.getByRole("link", { name: "Open the email again" });
+    const href = decodeURIComponent((await again.getAttribute("href"))!);
+    expect(href).toBe(
+      "mailto:shahryartariq57@gmail.com?subject=Message from Ayesha from Acme&body=We'd like to talk about a Rust role.\n\nAyesha from Acme\nayesha@acme.example",
+    );
+    // What was typed stays, and changing it takes the old link away.
+    await expect(message).toHaveValue("We'd like to talk about a Rust role.");
+    await message.fill("Something else");
+    await expect(again).toHaveCount(0);
   });
 
   test("a message too long for a mail link is copied instead of lost", async ({ page, context }) => {
-    test.setTimeout(90_000);
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.goto("/contact");
     const message = "We have a role for you. ".repeat(60).trim();
     await page.getByLabel("Your name").fill("Ayesha");
     await page.getByLabel("Message", { exact: true }).fill(message);
-    await page.getByRole("button", { name: "Do the work and send" }).click();
-    const done = page.getByTestId("mined");
-    await expect(done).toContainText("too long for a mail link", { timeout: 60_000 });
-    await expect(done.getByRole("link", { name: "Send it by email" })).toHaveCount(0);
-    await expect(done.getByRole("link", { name: "Open an email to paste into" })).toHaveAttribute(
+    await page.getByRole("button", { name: "Send message" }).click();
+    await expect(page.locator(".contact-send")).toContainText("too long to open in an email");
+    await expect(page.getByRole("link", { name: "Open an email to paste into" })).toHaveAttribute(
       "href",
       "mailto:shahryartariq57@gmail.com?subject=Message%20from%20Ayesha",
     );
-    await done.getByRole("button", { name: "Copy the message" }).click();
-    await expect(done.getByRole("button", { name: "Copied" })).toBeVisible();
+    await page.getByRole("button", { name: "Copy the message" }).click();
+    await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(message);
-  });
-
-  test("keyboard focus follows the contact form through every step", async ({ page }) => {
-    test.setTimeout(90_000);
-    // A worker that never finishes, so the "working" step stays on screen.
-    await page.addInitScript(() => {
-      const Real = window.Worker;
-      let stuck = true;
-      Object.assign(window, { release: () => (stuck = false) });
-      window.Worker = class extends Real {
-        postMessage(message: unknown, ...rest: unknown[]) {
-          if (stuck && message && typeof message === "object" && "block" in message) return;
-          (super.postMessage as (...args: unknown[]) => void)(message, ...rest);
-        }
-      };
+    // With the clipboard blocked, the text is shown and selected instead.
+    await page.evaluate(() => {
+      navigator.clipboard.writeText = () => Promise.reject(new Error("blocked"));
     });
-    await page.goto("/contact");
-    await page.getByLabel("Your name").fill("Ayesha");
-    await page.getByLabel("Message", { exact: true }).fill("Hello");
-    const send = page.getByRole("button", { name: "Do the work and send" });
-    await send.press("Enter");
-    await expect(page.getByRole("group", { name: "Working on the proof" })).toBeFocused();
-    await page.keyboard.press("Tab");
-    await expect(page.getByRole("button", { name: "Stop" })).toBeFocused();
-    await page.keyboard.press("Enter");
-    // Stopping keeps what was typed.
-    await expect(send).toBeFocused();
-    await expect(page.getByLabel("Message", { exact: true })).toHaveValue("Hello");
-    await page.evaluate(() => (window as unknown as { release(): void }).release());
-    await send.press("Enter");
-    await expect(page.getByTestId("mined")).toBeFocused({ timeout: 60_000 });
-    await page.getByRole("button", { name: "Write another" }).press("Enter");
-    await expect(page.getByLabel("Your name")).toBeFocused();
+    await page.getByRole("button", { name: "Copied" }).click();
+    await expect(page.getByLabel(/Your browser blocked copying/)).toBeFocused();
+    expect(await page.evaluate(() => window.getSelection()?.toString())).toContain(message);
   });
 
   test("replaces an old project status when someone arrives", async ({ page }) => {
@@ -532,7 +506,7 @@ test.describe("pages", () => {
         test.slow();
         await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
         await page.goto(path);
-        if (path === "/experience") await page.getByRole("tab", { name: /AmeeqCode/ }).click();
+        if (path === "/experience") await page.getByText("Show the SHA-256 hashes").click();
         if (isMobile) await page.getByRole("button", { name: "Menu" }).click();
         const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
         expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`)).toEqual([]);
@@ -688,10 +662,11 @@ test.describe("without JavaScript", () => {
     for (const part of await page.locator("[data-watch]").all()) await expect(part).toHaveCSS("opacity", "1");
 
     await page.goto("/experience");
-    await expect(page.locator(".panel:visible")).toHaveCount(8);
+    await expect(page.locator(".job:visible")).toHaveCount(5);
+    await expect(page.getByRole("button", { name: "Check it in your browser" })).toBeHidden();
 
     await page.goto("/contact");
-    await expect(page.locator("form.miner")).toBeHidden();
+    await expect(page.locator(".contact-form")).toBeHidden();
     await expect(page.getByRole("button", { name: "Copy email" })).toBeHidden();
     await expect(page.getByRole("link", { name: "shahryartariq57@gmail.com" })).toBeVisible();
 
@@ -719,7 +694,8 @@ test("prints with dark text, every job and no interactive leftovers", async ({ p
   expect(await page.evaluate(() => getComputedStyle(document.querySelector("h1")!).color)).toBe("rgb(10, 26, 47)");
 
   await page.goto("/experience");
-  await expect(page.locator(".panel:visible")).toHaveCount(8);
+  await expect(page.locator(".job:visible")).toHaveCount(5);
+  await expect(page.locator(".seal")).toBeHidden();
 
   // Paper shows the open source fixes as they are now, even if they haven't played yet.
   await page.goto("/open-source");
@@ -729,7 +705,7 @@ test("prints with dark text, every job and no interactive leftovers", async ({ p
   await expect(page.locator(".oss-flip:visible")).toHaveCount(0);
 
   await page.goto("/contact");
-  await expect(page.locator("form.miner")).toBeHidden();
+  await expect(page.locator(".contact-form")).toBeHidden();
 
   // White paper gets the light screens, and every part of the page.
   await page.goto("/projects/barabar");
@@ -775,7 +751,7 @@ test("serves SEO files and security headers", async ({ request }) => {
   const graph = JSON.parse(ld)["@graph"];
   expect(graph[0].dateModified).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   expect(graph[1].knowsAbout).toEqual(expect.arrayContaining(["Artificial intelligence", "Blockchain", "Cyber security"]));
-  // Every block's details are in the HTML, not just the selected one.
+  // Jobs, studies and client work are in the HTML, before any script runs.
   const experience = await (await request.get("/experience")).text();
   expect(experience).toContain("University of Sargodha");
   expect(experience).toContain("LC Management");

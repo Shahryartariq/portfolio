@@ -14,7 +14,7 @@ import { projectPages } from "@/data/project-pages";
 import { bill } from "@/components/BillSplit";
 import { paletteItems } from "@/lib/palette";
 import { page, pageMetadata } from "@/lib/page-metadata";
-import { asText, looksLikeEmail, mailLink, MAILTO_MAX, MESSAGE_MAX, type MessageBlock } from "@/lib/mine-message";
+import { asText, looksLikeEmail, mailLink, MAILTO_MAX, MESSAGE_MAX, type Message } from "@/lib/message";
 import { check, classify, getFreshStatuses, getStatuses, reachable } from "@/lib/status";
 import { checkedLabel, countUp, isStale, secondsLeft, STATUS_TTL_MS, type Statuses } from "@/lib/status-shared";
 
@@ -102,15 +102,21 @@ describe("content", () => {
     expect(pullsLink([open, open])).toBe("https://github.com/a/b/pulls?q=is%3Apr+author%3AShahryartariq");
   });
 
-  it("counts and names every project in the timeline", () => {
-    const builds = chainData.find((d) => d.id === "builds")!;
-    expect(builds.title).toBe(`${projects.length} products, shipped`);
-    const named = builds.txs.map((t) => t.title).join(" ");
-    for (const p of projects) expect(named).toContain(p.name);
+  it("counts every project in the career chain", () => {
+    expect(chainData.find((d) => d.id === "builds")?.title).toBe(`${projects.length} products, shipped`);
+  });
+
+  it("seals the client work inside the AmeeqCode job", () => {
+    const job = chainData.find((d) => d.id === "ameeqcode")!;
+    expect(job.txs.map((t) => [t.title, t.detail])).toEqual(clients.map((c) => [c.name, c.text]));
   });
 
   it("never links internal client tools", () => {
-    expect(clients.find((c) => c.slug === "lc")?.href).toBeUndefined();
+    const lc = clients.find((c) => c.slug === "lc");
+    expect(lc?.href).toBeUndefined();
+    expect(lc?.picture).toBeUndefined();
+    // The bureau's public site is not the system I built, and the page has to say so.
+    expect(clients.find((c) => c.slug === "srb")?.note).toContain("internal");
     expect(JSON.stringify([clients, chainData])).not.toMatch(/srbtest|ameeqcode\.com/);
   });
 });
@@ -215,20 +221,6 @@ describe("command palette search", () => {
   });
 });
 
-describe("message block", () => {
-  it("builds a mailto with the block in the body", async () => {
-    const { mailto, messagePayload } = await import("@/lib/mine-message");
-    const block = { height: 7, prev: "0000ab", from: "Ayesha", email: "a@acme.io", message: "Hi & bye", time: "2026-11-11T08:00:00.000Z" };
-    const url = mailto("me@x.com", block, 42, "0000ff");
-    expect(url.startsWith("mailto:me@x.com?subject=Message%20from%20Ayesha&body=")).toBe(true);
-    const body = decodeURIComponent(url.split("&body=")[1]);
-    expect(body).toContain("Hi & bye");
-    expect(body).toContain("nonce  42");
-    expect(body).toContain("reply  a@acme.io");
-    expect(JSON.parse(messagePayload(block, 3))).toMatchObject({ height: 7, prev: "0000ab", nonce: 3 });
-  });
-});
-
 describe("pages", () => {
   const paths = ["/", ...pages.map((p) => p.path), ...projects.map((p) => projectPath(p.slug))];
 
@@ -284,14 +276,7 @@ describe("project pages", () => {
 });
 
 describe("contact message", () => {
-  const block: MessageBlock = {
-    height: 8,
-    prev: "0".repeat(64),
-    from: "Ayesha",
-    email: "",
-    message: "x".repeat(MESSAGE_MAX),
-    time: "2026-11-13T00:00:00.000Z",
-  };
+  const written: Message = { from: "Ayesha", email: "", message: "Hello" };
 
   it("accepts real addresses and rejects broken ones", () => {
     expect(["a@b.co", "first.last+tag@sub.example.org"].every(looksLikeEmail)).toBe(true);
@@ -299,8 +284,7 @@ describe("contact message", () => {
   });
 
   it("never offers a mail link that is too long to open", () => {
-    const hash = "0000" + "a".repeat(60);
-    const link = (message: string) => mailLink("me@example.com", { ...block, message }, 123456, hash);
+    const link = (message: string) => mailLink("me@example.com", { ...written, message });
     expect(link("Hello, we have a role for you.").complete).toBe(true);
     expect(link("Hello, we have a role for you.").href).toContain("&body=Hello");
     // Spaces and other alphabets grow inside a link, so the length of the text says little.
@@ -314,8 +298,9 @@ describe("contact message", () => {
   });
 
   it("offers the same email as plain text", () => {
-    const text = asText("me@example.com", { ...block, message: "Hello", email: "a@b.co" }, 7, "0000ab");
-    expect(text).toMatch(/^To: me@example\.com\nSubject: Message from Ayesha\n\nHello\n/);
-    expect(text).toContain("reply  a@b.co");
+    const text = asText("me@example.com", { ...written, email: "a@b.co" });
+    expect(text).toBe("To: me@example.com\nSubject: Message from Ayesha\n\nHello\n\nAyesha\na@b.co");
+    const { href } = mailLink("me@example.com", { ...written, message: "Hi & bye" });
+    expect(decodeURIComponent(href.split("&body=")[1])).toBe("Hi & bye\n\nAyesha");
   });
 });

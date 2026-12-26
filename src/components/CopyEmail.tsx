@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 
 /** Selects the address on the page, so Ctrl/Cmd+C still works when the clipboard is blocked. */
 function selectAddress(email: string) {
-  const link = Array.from(document.querySelectorAll<HTMLAnchorElement>("a.contact-mail")).find(
+  const link = Array.from(document.querySelectorAll<HTMLAnchorElement>('a[href^="mailto:"]')).find(
     (a) => a.textContent?.trim() === email,
   );
   if (!link) return false;
@@ -16,7 +16,7 @@ function selectAddress(email: string) {
   return true;
 }
 
-export function CopyEmail({ email }: { email: string }) {
+export function CopyEmail({ email, className = "btn" }: { email: string; className?: string }) {
   const [state, setState] = useState<"idle" | "copied" | "selected" | "failed">("idle");
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -29,7 +29,7 @@ export function CopyEmail({ email }: { email: string }) {
   return (
     <button
       type="button"
-      className="btn js-only"
+      className={`${className} js-only`}
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(email);

@@ -1,38 +1,39 @@
 import type { Metadata } from "next";
+import { ContactForm } from "@/components/ContactForm";
 import { CopyEmail } from "@/components/CopyEmail";
-import { MineMessage } from "@/components/MineMessage";
+import { Portrait } from "@/components/Portrait";
 import { profile } from "@/data/profile";
-import { getChain } from "@/lib/chain";
 import { page, pageMetadata } from "@/lib/page-metadata";
 
 export const metadata: Metadata = pageMetadata(page("/contact"));
 
-export default async function ContactPage() {
-  const { blocks } = await getChain();
-  const tip = blocks[blocks.length - 1];
-
+export default function ContactPage() {
   return (
     <main id="main" className="page">
       <section className="wrap" aria-labelledby="contact-title">
         <h1 className="show-title" id="contact-title">
           Get in touch
         </h1>
-        <a className="contact-mail" href={`mailto:${profile.email}`}>
-          {profile.email}
-        </a>
-        <p className="actions">
-          <CopyEmail email={profile.email} />
-          <a className="btn" href={profile.links.github} target="_blank" rel="noopener me">
-            GitHub
-          </a>
-          <a className="btn" href={profile.links.linkedin} target="_blank" rel="noopener me">
-            LinkedIn
-          </a>
-          <a className="btn" href={profile.links.x} target="_blank" rel="noopener me">
-            X
-          </a>
-        </p>
-        <MineMessage to={profile.email} prev={tip.hash} height={tip.height + 1} />
+        <div className="contact">
+          <ContactForm to={profile.email} />
+          <Portrait sizes="(max-width: 860px) 104px, 368px">
+            <div className="contact-links">
+              <a className="show-go" href={`mailto:${profile.email}`}>
+                {profile.email}
+              </a>
+              <CopyEmail email={profile.email} className="show-go" />
+              <a className="show-go" href={profile.links.github} target="_blank" rel="noopener me">
+                GitHub
+              </a>
+              <a className="show-go" href={profile.links.linkedin} target="_blank" rel="noopener me">
+                LinkedIn
+              </a>
+              <a className="show-go" href={profile.links.x} target="_blank" rel="noopener me">
+                X
+              </a>
+            </div>
+          </Portrait>
+        </div>
       </section>
     </main>
   );

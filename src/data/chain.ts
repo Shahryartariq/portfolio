@@ -1,9 +1,10 @@
+import { clients } from "./clients";
 import { projects, publicCode } from "./projects";
 
 /**
  * The career chain, oldest first. Each entry becomes a block that is mined
  * (proof of work, see src/lib/chain.ts) when the site is built, so every
- * hash and "prev" link on the page is real and can be checked.
+ * hash on the Experience page is real and can be checked there.
  *
  * To add a role: append an entry. Never edit an old entry without expecting
  * every later hash to change — that is the point.
@@ -11,6 +12,7 @@ import { projects, publicCode } from "./projects";
 export type Tx = {
   title: string;
   detail?: string;
+  stack?: string[];
   /** Public link, only when the work is public. */
   href?: string;
 };
@@ -25,7 +27,7 @@ export type BlockData = {
   place: string;
   summary: string;
   txs: Tx[];
-  /** Shown as unconfirmed until the details are filled in. */
+  /** Kept off the site until the details are confirmed. */
   pending?: boolean;
 };
 
@@ -40,10 +42,7 @@ export const chainData: BlockData[] = [
     place: "Sargodha",
     summary: "Where it started. Graduated with a silver medal.",
     txs: [
-      {
-        title: "E-voting on a blockchain",
-        detail: "Final-year project: public and private elections with votes recorded on chain.",
-      },
+      { title: "Final project: public and private e-voting on a blockchain" },
     ],
   },
   {
@@ -53,12 +52,10 @@ export const chainData: BlockData[] = [
     org: "Fiverr and Upwork",
     start: "2020-04",
     end: null,
-    place: "Remote",
-    summary: "More than 100 client projects, start to finish.",
-    txs: [
-      { title: "Level 2 Seller on Fiverr", detail: "Earned through 100+ completed orders." },
-      { title: "Rising Talent on Upwork", detail: "Web development for clients abroad." },
-    ],
+    place: "remote",
+    summary:
+      "More than 100 client projects, start to finish. Level 2 Seller on Fiverr and Rising Talent on Upwork.",
+    txs: [],
   },
   {
     id: "fast",
@@ -86,24 +83,7 @@ export const chainData: BlockData[] = [
     end: "2025-02",
     place: "Islamabad",
     summary: "Client software for legal, trade-finance and healthcare teams.",
-    txs: [
-      {
-        title: "Shariyah Review Bureau platform",
-        detail:
-          "Secure legal workflows in Vue and Rust (Actix) with Microsoft Graph and MongoDB: document generation, digital signatures, fine-grained access control and PII protection. Deployed with Jenkins, Docker and Podman on DigitalOcean.",
-        href: "https://shariyah.net/",
-      },
-      {
-        title: "LC Management",
-        detail:
-          "Letters of credit for a trade-finance team in Rust (Actix), PostgreSQL and plain HTML/CSS. Tracks issuing bank, currency and terms, and prints the trade documents as PDFs: airway bills, bills of lading, beneficiary certificates and more.",
-      },
-      {
-        title: "ICSI clinic website",
-        detail: "Public site for a fertility clinic in Islamabad and Multan.",
-        href: "https://icsi.com.pk/",
-      },
-    ],
+    txs: clients.map((c) => ({ title: c.name, detail: c.text, stack: c.stack, ...(c.href ? { href: c.href } : {}) })),
   },
   {
     id: "plutus",
@@ -116,8 +96,10 @@ export const chainData: BlockData[] = [
     summary: "React frontends for Substrate-based networks.",
     txs: [
       {
-        title: "Web3 frontend for a Substrate chain",
-        detail: "React components wired to Rust Substrate modules, talking to nodes over gRPC.",
+        title: "Web app for a Substrate blockchain",
+        detail:
+          "Built the React screens, connected them to the chain\u2019s Rust modules, and had them talk to its nodes over gRPC.",
+        stack: ["React", "Rust", "Substrate", "gRPC"],
       },
     ],
   },
@@ -129,19 +111,24 @@ export const chainData: BlockData[] = [
     start: "2025-02",
     end: "2025-09",
     place: "Islamabad",
-    summary: "Bitcoin products and the monorepo behind them.",
+    summary: "Bitcoin products, and the monorepo behind them.",
     txs: [
       {
         title: "Bitcoin NFT inscription platform",
-        detail: "Led full-stack work in Next.js, Node.js, Firebase and Supabase: auth, multi-wallet connect, secure APIs and CI/CD.",
+        detail:
+          "Led the full-stack work: sign-in, connecting several wallets, secure APIs and automated releases.",
+        stack: ["Next.js", "Node.js", "NextAuth", "Firebase", "Supabase", "GitHub Actions"],
       },
       {
         title: "Bitcoin collectibles and rewards marketplace",
-        detail: "Fixed critical backend and integration bugs, wrote wallet hooks and backend tests.",
+        detail:
+          "Fixed critical backend and integration bugs, wrote the hooks that connect wallets, and added backend tests for the API.",
+        stack: ["React"],
       },
       {
-        title: "Next.js multi-zone monorepo",
-        detail: "Turborepo setup that let several teams ship parts of one product independently.",
+        title: "One codebase for several teams",
+        detail: "Set up the monorepo so that each team could ship its part of the product on its own.",
+        stack: ["Next.js multi-zones", "Turborepo"],
       },
     ],
   },
@@ -154,15 +141,7 @@ export const chainData: BlockData[] = [
     end: "2026-11",
     place: "github.com/Shahryartariq",
     summary: `Each one live, and ${publicCode.length} of them public on GitHub.`,
-    txs: [
-      { title: "Barabar", detail: "Shared costs, monthly bills and spending in one app.", href: "https://usebarabar.com" },
-      { title: "Satscope", detail: "Bitcoin wallet checkup with one-click PSBT fixes.", href: "https://satscope.vercel.app" },
-      { title: "Authforge", detail: "Production auth starter for Next.js.", href: "https://getauthforge.vercel.app" },
-      { title: "Hashwire and Tensorwire", detail: "Crypto and AI news, grouped by network and lab.", href: "https://tensorwire.vercel.app" },
-      { title: "Bitebox", detail: "Recipes with an AI kitchen helper.", href: "https://bitebox-recipes.vercel.app" },
-      { title: "Zaproom and Whisperbox", detail: "Video rooms and anonymous answers, live and with no sign-up.", href: "https://zaproom.vercel.app" },
-      { title: "Listzero, Playpace, Plainplay, Skycast, TidyText and Luckbox", detail: "Everyday tools and a set of small games.", href: "https://listzero.vercel.app" },
-    ],
+    txs: [],
   },
   {
     id: "visiontech",

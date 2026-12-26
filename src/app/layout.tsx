@@ -91,10 +91,9 @@ export const viewport: Viewport = {
   colorScheme: "dark light",
 };
 
-// Without JavaScript: show every experience entry (they can't be opened) and hide the controls that need scripts, so nothing on the page is a dead end.
+// Without JavaScript: hide the controls that need scripts, so nothing on the page is a dead end.
 const noScriptCss =
-  ".panel[hidden]{display:block!important}.panel+.panel{margin-top:1rem}" +
-  ".miner,.search-btn,.icon-btn,.menu-btn,.js-only,.integrity,.skyline-bar .btn{display:none!important}" +
+  ".contact-form,.search-btn,.icon-btn,.menu-btn,.js-only,.skyline-bar .btn{display:none!important}" +
   ".top .wrap{height:auto!important;padding-block:.6rem;flex-wrap:wrap}.nav{display:flex!important;position:static!important;flex-flow:row wrap!important;padding:0!important;border:0!important;box-shadow:none!important}.home-stage{display:none!important}";
 
 // Applies the saved theme before first paint, so there is no flash.
