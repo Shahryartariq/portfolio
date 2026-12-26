@@ -2592,7 +2592,7 @@ button.show-go {
 /* ───────── About ───────── */
 .about {
   display: grid;
-  grid-template: "title portrait" auto "text portrait" 1fr "facts facts" auto / minmax(0, 1fr) minmax(0, 24rem);
+  grid-template: "title portrait" auto "text portrait" 1fr / minmax(0, 1fr) minmax(0, 24rem);
   gap: clamp(1.75rem, 3vw, 2.5rem) clamp(2rem, 6vw, 5rem);
 }
 
@@ -2658,13 +2658,11 @@ button.show-go {
 }
 
 .facts {
-  grid-area: facts;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   gap: 2rem clamp(2rem, 4vw, 3.5rem);
-  margin-top: clamp(0.5rem, 2vw, 1.5rem);
-  padding-top: clamp(1.75rem, 3vw, 2.5rem);
-  border-top: 1px solid var(--rule);
+  margin-top: clamp(2rem, 4vw, 3rem);
+  padding-inline: var(--pad);
 }
 
 .facts h2 {
@@ -2673,8 +2671,10 @@ button.show-go {
   margin-bottom: 0.75rem;
 }
 
-.edu li + li {
-  margin-top: 1rem;
+.edu {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem clamp(2rem, 4vw, 3.5rem);
 }
 
 .edu-degree {
@@ -2687,17 +2687,6 @@ button.show-go {
   font-size: 0.9375rem;
 }
 
-.skills {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 0.55rem 1.25rem;
-  font-size: 0.9375rem;
-}
-
-.skills dt {
-  color: var(--dim);
-}
-
 .plain li {
   font-size: 0.9375rem;
 }
@@ -2706,17 +2695,135 @@ button.show-go {
   margin-top: 0.35rem;
 }
 
+/* The tools I work with: a line for each group, the names large, each with its own logo. */
+.tech {
+  margin-top: clamp(2.5rem, 5vw, 4rem);
+  padding: var(--pad);
+}
+
+.tech h2 {
+  margin-bottom: 1.4rem;
+  font-size: clamp(1.7rem, 3.2vw, 2.6rem);
+  font-weight: 740;
+  font-stretch: 110%;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+}
+
+.tech-group {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  align-items: center;
+  padding-block: 1.2rem;
+  border-top: 1px solid var(--rule);
+}
+
+.tech-group h3 {
+  color: var(--dim);
+  font-size: 1.0625rem;
+  font-weight: 560;
+}
+
+.tech-group ul {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8rem clamp(1.35rem, 2.6vw, 2.2rem);
+}
+
+.tech-group li {
+  display: flex;
+  align-items: center;
+  font-size: clamp(1.125rem, 1.6vw, 1.3125rem);
+  font-weight: 640;
+  letter-spacing: -0.01em;
+  line-height: 2rem;
+  white-space: nowrap;
+}
+
+.tech-group li a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  text-decoration-color: transparent;
+  transition: text-decoration-color 0.2s;
+}
+
+.tech-group li a:hover {
+  text-decoration-color: currentcolor;
+}
+
+.tech-group img {
+  width: auto;
+  max-width: 2.3rem;
+  height: clamp(1.75rem, 2.4vw, 2rem);
+  object-fit: contain;
+}
+
+.tech-group small {
+  margin-left: 0.6rem;
+  color: var(--dim);
+  font-size: 0.9375rem;
+  font-weight: 450;
+  letter-spacing: 0;
+}
+
+.tech-credit {
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--rule);
+  color: var(--dim);
+  font-size: 0.875rem;
+}
+
+/* A black logo has a white twin for the dark theme. */
+.tech-group .on-light {
+  display: none;
+}
+
+:root[data-theme="light"] .tech-group .on-light {
+  display: block;
+}
+
+:root[data-theme="light"] .tech-group .on-dark {
+  display: none;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) .tech-group .on-light {
+    display: block;
+  }
+
+  :root:not([data-theme="dark"]) .tech-group .on-dark {
+    display: none;
+  }
+}
+
 @media (max-width: 860px) {
   .about {
-    grid-template: "title" "portrait" "text" "facts" / minmax(0, 1fr);
+    grid-template: "title" "portrait" "text" / minmax(0, 1fr);
   }
 
   .portrait {
     width: min(100%, 24rem);
   }
 
-  .facts {
+  .facts,
+  .edu {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .facts {
+    padding-inline: 0;
+  }
+
+  .tech-group {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.6rem;
+    padding-block: 1.1rem 1.25rem;
+  }
+
+  .tech-group ul {
+    gap: 0.6rem 1.35rem;
   }
 }
 

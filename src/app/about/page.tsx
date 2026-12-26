@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Disciplines } from "@/components/Disciplines";
 import { Portrait } from "@/components/Portrait";
+import { Showcase } from "@/components/Showcase";
+import { TechStack } from "@/components/TechStack";
 import { about } from "@/data/profile";
 import { page, pageMetadata } from "@/lib/page-metadata";
 
@@ -9,17 +11,20 @@ export const metadata: Metadata = pageMetadata(page("/about"));
 export default function AboutPage() {
   return (
     <main id="main" className="page">
-      <section className="wrap" aria-labelledby="about-title">
-        <div className="about">
-          <h1 className="show-title" id="about-title">
-            About me
-          </h1>
-          <Portrait sizes="(max-width: 860px) 90vw, 400px" />
-          <div className="about-text">
-            {about.paragraphs.map((p) => (
-              <p key={p.slice(0, 24)}>{p}</p>
-            ))}
+      <section aria-labelledby="about-title">
+        <Showcase>
+          <div className="about">
+            <h1 className="show-title" id="about-title">
+              About me
+            </h1>
+            <Portrait sizes="(max-width: 860px) 90vw, 400px" />
+            <div className="about-text">
+              {about.paragraphs.map((p) => (
+                <p key={p.slice(0, 24)}>{p}</p>
+              ))}
+            </div>
           </div>
+          <TechStack />
           <div className="facts">
             <div>
               <h2>Education</h2>
@@ -36,17 +41,6 @@ export default function AboutPage() {
               </ul>
             </div>
             <div>
-              <h2>What I work with</h2>
-              <dl className="skills">
-                {about.stack.map((g) => (
-                  <div key={g.group} style={{ display: "contents" }}>
-                    <dt>{g.group}</dt>
-                    <dd>{g.items.join(", ")}</dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-            <div>
               <h2>Certifications</h2>
               <ul className="plain">
                 {about.certifications.map((c) => (
@@ -55,7 +49,7 @@ export default function AboutPage() {
               </ul>
             </div>
           </div>
-        </div>
+        </Showcase>
       </section>
 
       <section className="page-part wrap" aria-labelledby="areas-title">
