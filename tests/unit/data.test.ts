@@ -5,7 +5,9 @@ vi.mock("next/cache", () => ({ unstable_cache: (fn: unknown) => fn }));
 import { filterItems, type PaletteItem } from "@/components/CommandPalette";
 import { chainData } from "@/data/chain";
 import { clients } from "@/data/clients";
+import { logos } from "@/data/logos";
 import { contributions, mergedText, pullsLink, starsText, statusText } from "@/data/opensource";
+import { about } from "@/data/profile";
 import { projects, publicCode } from "@/data/projects";
 import { alphaOf, tourRows } from "@/data/pull-demos";
 import { screens } from "@/data/screens";
@@ -34,6 +36,22 @@ describe("content", () => {
     expect(Object.keys(screens).sort()).toEqual(projects.map((p) => p.slug).sort());
     expect(projects.filter((p) => p.lead).map((p) => p.slug)).toEqual(["barabar", "satscope", "authforge", "bitebox"]);
     for (const p of projects) expect(Boolean(p.line), p.name).toBe(!p.lead);
+  });
+
+  it("has a logo for every tool, except the ones shown by name on purpose", () => {
+    const tools = about.stack.flatMap((g) => g.items.map((t) => (typeof t === "string" ? t : t.name)));
+    expect(new Set(tools).size).toBe(tools.length);
+    expect(Object.keys(logos).filter((name) => !tools.includes(name))).toEqual([]);
+    expect(tools.filter((name) => !(name in logos))).toEqual([
+      "Tailwind CSS",
+      "REST",
+      "gRPC",
+      "PostgreSQL",
+      "Docker",
+      "GitHub Actions",
+      "DigitalOcean",
+    ]);
+    for (const { href } of Object.values(logos)) expect(href).toMatch(/^https:\/\//);
   });
 
   it("has valid, ordered dates in the chain", () => {
