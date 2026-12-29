@@ -29,7 +29,8 @@ test.describe("pages", () => {
       [/See all 14 projects/, "/projects"],
       [/See all 13 pull requests/, "/open-source"],
       ["See my full experience", "/experience"],
-      ["Send a message", "/contact"],
+      ["Send me a message", "/contact"],
+      ["shahryartariq57@gmail.com", "mailto:shahryartariq57@gmail.com"],
     ] as const) {
       await expect(main.getByRole("link", { name })).toHaveAttribute("href", url);
     }
@@ -202,6 +203,31 @@ test.describe("pages", () => {
     );
     expect(gap).toBeGreaterThanOrEqual(-1);
     expect(errors).toEqual([]);
+  });
+
+  test("the row of other projects moves by its arrows, and each picture opens its project", async ({ page }) => {
+    await page.goto("/");
+    const strip = page.locator(".home-row-strip");
+    const links = strip.getByRole("link");
+    const back = page.getByRole("button", { name: "Previous projects" });
+    const more = page.getByRole("button", { name: "More projects" });
+    await expect(links).toHaveCount(11);
+    await strip.scrollIntoViewIfNeeded();
+    await expect(back).toHaveAttribute("aria-disabled", "true");
+    await expect(links.last()).not.toBeInViewport();
+    for (let i = 0; i < 15 && (await more.getAttribute("aria-disabled")) === "false"; i++) {
+      const from = await strip.evaluate((el) => el.scrollLeft);
+      await more.click();
+      await expect.poll(() => strip.evaluate((el) => el.scrollLeft)).toBeGreaterThan(from);
+      await page.waitForTimeout(700); // the slide
+    }
+    await expect(links.last()).toBeInViewport({ ratio: 0.9 });
+    await expect(page).toHaveURL("/");
+    await back.click();
+    await expect(more).toHaveAttribute("aria-disabled", "false");
+    await page.waitForTimeout(700);
+    await links.last().click();
+    await expect(page).toHaveURL("/projects/plainplay");
   });
 
   test("tabbing to a product's link brings that product up", async ({ page, isMobile }) => {

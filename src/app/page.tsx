@@ -2,12 +2,14 @@ import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { AreaStage } from "@/components/AreaStage";
+import { CopyEmail } from "@/components/CopyEmail";
 import { HashName } from "@/components/HashName";
 import { JsonLd } from "@/components/JsonLd";
 import { StatusSentence } from "@/components/LiveStatus";
 import { Medals } from "@/components/Medals";
 import { FixPanel, Merged, OpenSourceTitle } from "@/components/OpenSource";
 import { LogoColours, ProjectLogo } from "@/components/ProjectLogo";
+import { ProjectRow } from "@/components/ProjectRow";
 import { ShowTitle, Showcase } from "@/components/Showcase";
 import { Story } from "@/components/Story";
 import { chainData } from "@/data/chain";
@@ -18,6 +20,7 @@ import { projects, type Project } from "@/data/projects";
 import { screens } from "@/data/screens";
 import { getCalendar } from "@/lib/calendar";
 import { person } from "@/lib/structured-data";
+import portrait from "@/photos/portrait.webp";
 import barabarLight from "@/screens/pages/barabar-home-light.webp";
 
 /** The home page shows three products, one at a time. The rest are one click away. */
@@ -25,7 +28,10 @@ const shown = ["barabar", "satscope", "bitebox"].map((slug) => projects.find((p)
 const lightScreens: Record<string, string> = { barabar: barabarLight.src };
 const story = shown.map((p) => ({ src: screens[p.slug].src, light: lightScreens[p.slug], glow: p.glow }));
 
-const strip = ["authforge", "zaproom", "skycast", "luckbox", "whisperbox", "hashwire"];
+/** The row under them has the rest. */
+const others = projects
+  .filter((p) => !shown.includes(p))
+  .map((p) => ({ name: p.name, href: projectPath(p.slug), screen: screens[p.slug] }));
 
 const [firstFix, ...otherFixes] = contributions.filter((c) => merged(c).length);
 const pullCount = contributions.flatMap((c) => c.pulls).length;
@@ -108,19 +114,14 @@ export default async function Home() {
 
       <section className="home-more" aria-label="All projects">
         <Showcase>
-          <Link className="home-all" href="/projects" data-watch data-reveal>
-            <span>
+          <ProjectRow items={others}>
+            <Link className="home-row-all" href="/projects">
               <b>See all {projects.length} projects</b>
               <span>
                 <StatusSentence />
               </span>
-            </span>
-            <span className="home-strip" aria-hidden="true">
-              {strip.map((slug) => (
-                <Image key={slug} src={screens[slug]} alt="" sizes="160px" />
-              ))}
-            </span>
-          </Link>
+            </Link>
+          </ProjectRow>
         </Showcase>
       </section>
 
@@ -176,23 +177,29 @@ export default async function Home() {
       </section>
 
       <section className="home-part home-end wrap" aria-labelledby="home-contact">
-        <h2 className="show-title show-title-part" id="home-contact">
-          Get in touch
-        </h2>
-        <a className="contact-mail" href={`mailto:${profile.email}`}>
-          {profile.email}
-        </a>
-        <p className="actions">
-          <a className="btn" href={profile.links.github} target="_blank" rel="noopener me">
-            GitHub
-          </a>
-          <a className="btn" href={profile.links.linkedin} target="_blank" rel="noopener me">
-            LinkedIn
-          </a>
-          <Link className="btn" href="/contact">
-            Send a message
-          </Link>
-        </p>
+        <div className="talk">
+          <div className="talk-say">
+            <h2 className="show-title show-title-part" id="home-contact">
+              Let’s talk
+            </h2>
+            <a className="show-go" href={`mailto:${profile.email}`}>
+              {profile.email}
+            </a>
+            <p className="talk-links">
+              <CopyEmail email={profile.email} className="" />
+              <a href={profile.links.github} target="_blank" rel="noopener me">
+                GitHub
+              </a>
+              <a href={profile.links.linkedin} target="_blank" rel="noopener me">
+                LinkedIn
+              </a>
+            </p>
+            <Link className="btn btn-primary" href="/contact">
+              Send me a message
+            </Link>
+          </div>
+          <Image className="talk-photo" src={portrait} alt={`Portrait of ${profile.name}`} sizes="(max-width: 640px) 100vw, 400px" />
+        </div>
       </section>
     </main>
   );
