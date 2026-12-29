@@ -4,13 +4,13 @@
 
 My portfolio as a full-stack engineer working across AI, blockchain and security, with a 3D object that changes with each area and a live status check for every project I've shipped.
 
-![The home page: my name drawn in hex digits, a short introduction and a sphere of coloured points](docs/home.jpg)
+![The home page: my name drawn in hex digits, a short introduction and a browser window made of points](docs/home.jpg)
 
 ## The pages
 
 | Page | What it holds |
 | --- | --- |
-| `/` | The short version: who I am, three products, one open source fix, jobs and medals |
+| `/` | The short version: who I am, three products on a 3D laptop, four facts and how to reach me |
 | `/projects` | Every product I shipped, with its live status |
 | `/projects/<name>` | One product: its screens, what it does and how it is put together |
 | `/open-source` | Pull requests, and my GitHub year as a 3D city |
@@ -23,7 +23,8 @@ This used to be one long page. Old links such as `/#opensource` go to the new pa
 ## What makes it different
 
 - **A name made of hashes.** The hero draws my name on a canvas, with hex digits cut into the letters that keep re-rolling. Under the cursor they settle to zeros. The real `<h1>` has the same size and line breaks, so nothing shifts when the canvas takes over.
-- **A 3D object for the four areas I work in.** A cloud of points (three.js) changes shape for each area, by button on the home page and by scrolling on the About page: a sphere to start, then a browser window (full-stack), a neural network (AI), linked blocks (blockchain) and a shield with a keyhole (security). You can play with it: points scatter away from the cursor and light up, dragging spins it with momentum, and a click scatters it before it pulls back together. It renders in a Web Worker on an OffscreenCanvas, so the page stays responsive (falls back to the main thread where OffscreenCanvas isn't supported), loads when the browser is idle, pauses off screen, and holds still for reduced-motion users.
+- **A 3D object for the four areas I work in.** A cloud of points (three.js) changes shape for each area, slowly and by itself on the home page and by scrolling on the About page: a browser window (full-stack), a neural network (AI), linked blocks (blockchain) and a shield with a keyhole (security). The home page changes every six seconds, waits while you point at it, and stops for good once you pick an area. You can play with it: points scatter away from the cursor and light up, dragging spins it with momentum, and a click scatters it before it pulls back together. It renders in a Web Worker on an OffscreenCanvas, so the page stays responsive (falls back to the main thread where OffscreenCanvas isn't supported), loads when the browser is idle, pauses off screen, and holds still for reduced-motion users.
+- **A laptop made from the same points.** Scrolling down the home page gathers the cloud into a 3D laptop that opens and shows Barabar, Satscope and Bitebox one at a time, turning once between them (`src/lib/story-engine.ts`, `src/components/Story.tsx`). Visitors who prefer less motion, and browsers without WebGL or JavaScript, get the three products as a plain list with pictures.
 - **GitHub skyline.** My last year of GitHub contributions as a 3D city (three.js, instanced meshes, in a Web Worker): one building per day, height and colour by count. It rises in when you scroll to it, turns when you drag it, shows the day and count when you hover or tap a building, and can be downloaded as an STL file for 3D printing. The data is read from my public GitHub profile every 6 hours, with a saved snapshot as a fallback; a flat heatmap shows first and stays if WebGL isn't available.
 - **Products shown by their real screens.** The projects page leads with Barabar, then three more large panels and a grid of tiles, each with a picture of the running app. Each opens a page about that product, with more screens and the decisions behind it. Every name, message and amount in the pictures is sample data. The open source page shares the same headline and panels (`src/components/Showcase.tsx`).
 - **Live project status.** The server checks each of my live projects, and a slow or failed check is done once more before it counts. The page is saved between visits, so when its checks are more than five minutes old it asks `/api/status` for a new round. If a project stops answering, its panel or tile says so and the headline changes.

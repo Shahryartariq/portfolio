@@ -15,19 +15,24 @@ test.describe("pages", () => {
     page.on("pageerror", (e) => errors.push(e.message));
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Muhammad Shehryar Tariq");
-    await expect(page.locator(".proof")).toContainText("14 products");
-    await expect(page.locator(".proof")).toContainText("built by me, every one live");
-    await expect(page.locator("article .work-name")).toHaveText([/^Barabar/, /^Satscope/, /^Bitebox/]);
-    await expect(page.locator(".home-jobs h3").first()).toHaveText("VisionTech");
-    await expect(page.locator(".home-fixes .oss-merged")).toHaveText(["2 merged", "Merged", "3 merged", "Merged"]);
+    await expect(page.locator("article .tour-say > p")).toHaveText(["Barabar", "Satscope", "Bitebox"]);
+    await expect(page.locator(".home-facts a")).toHaveText([
+      "14 productsbuilt by me, every one live",
+      "VisionTechFull Stack Developer since February 2026",
+      /Material UI and .*Ant Designmerged my fixes, with 3 other projects/,
+      "Gold medalMS in Cyber Security, FAST NUCES, 2024",
+    ]);
     const main = page.locator("main");
     for (const [name, url] of [
       ["See my projects", "/projects"],
       ["Contact me", "/contact"],
-      [/See all 14 projects/, "/projects"],
-      [/See all 13 pull requests/, "/open-source"],
-      ["See my full experience", "/experience"],
-      ["Send a message", "/contact"],
+      [/See how I built it ?: Barabar/, "/projects/barabar"],
+      [/See how I built it ?: Satscope/, "/projects/satscope"],
+      [/See how I built it ?: Bitebox/, "/projects/bitebox"],
+      [/14 products/, "/projects"],
+      [/VisionTech/, "/experience"],
+      [/Material UI/, "/open-source"],
+      [/Gold medal/, "/experience#medals"],
     ] as const) {
       await expect(main.getByRole("link", { name })).toHaveAttribute("href", url);
     }
@@ -153,7 +158,7 @@ test.describe("pages", () => {
 
   test("picking an area on the home page changes the 3D object", async ({ page }) => {
     await page.goto("/");
-    const stage = page.locator(".stage3d");
+    const stage = page.locator(".home-stage");
     for (const [name, shape] of [["AI", "ai"], ["Security", "security"], ["Full-stack", "fullstack"], ["Blockchain", "blockchain"]]) {
       const button = page.locator(".home-areas").getByRole("button", { name, exact: true });
       await button.click();
@@ -161,9 +166,89 @@ test.describe("pages", () => {
       await expect(stage).toHaveAttribute("data-shape", shape);
     }
     // It stays on the choice instead of playing on.
-    await page.waitForTimeout(4200);
+    await page.waitForTimeout(6500);
     await expect(stage).toHaveAttribute("data-shape", "blockchain");
     await expect(page.locator(".home-say")).toContainText("Wallet tools");
+  });
+
+  test("the 3D object goes round the four areas by itself, and starts again", async ({ page }) => {
+    test.slow();
+    await page.goto("/");
+    const stage = page.locator(".home-stage");
+    await stage.locator("[data-cloud]").scrollIntoViewIfNeeded();
+    for (const [shape, name] of [["fullstack", "Full-stack"], ["ai", "AI"], ["blockchain", "Blockchain"], ["security", "Security"], ["fullstack", "Full-stack"]]) {
+      await expect(stage).toHaveAttribute("data-shape", shape, { timeout: 9000 });
+      await expect(stage.locator("[aria-pressed=true]")).toHaveText(name);
+    }
+  });
+
+  test("scrolling shows one product at a time beside the laptop", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto("/");
+    await expect(page.locator(".story")).toHaveAttribute("data-ready", "", { timeout: 15_000 });
+    const panels = page.locator("[data-panel]");
+    for (let i = 0; i < 3; i++) {
+      await page.evaluate((i) => {
+        const tour = document.querySelector<HTMLElement>("[data-tour]")!;
+        const top = tour.getBoundingClientRect().top + scrollY;
+        scrollTo({ top: top + (i / 2) * (tour.offsetHeight - innerHeight), behavior: "instant" });
+      }, i);
+      for (let j = 0; j < 3; j++) await expect(panels.nth(j)).toHaveCSS("opacity", i === j ? "1" : "0");
+      await expect(panels.nth(i).getByRole("link")).toBeInViewport();
+    }
+    // The laptop stays with the products and never covers what follows them.
+    await page.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: "instant" }));
+    const gap = await page.evaluate(
+      () => document.querySelector(".home-facts")!.getBoundingClientRect().top - document.querySelector(".story-pin")!.getBoundingClientRect().bottom,
+    );
+    expect(gap).toBeGreaterThanOrEqual(-1);
+    expect(errors).toEqual([]);
+  });
+
+  test("tabbing to a product's link brings that product up", async ({ page, isMobile }) => {
+    test.skip(isMobile, "phones have no Tab key");
+    await page.goto("/");
+    await expect(page.locator(".story")).toHaveAttribute("data-pinned", "");
+    await page.getByRole("button", { name: "Security", exact: true }).focus();
+    for (const name of ["Barabar", "Satscope", "Bitebox"]) {
+      await page.keyboard.press("Tab");
+      await expect(page.getByRole("link", { name: new RegExp(`See how I built it ?: ${name}`) })).toBeFocused();
+      await expect(page.locator("[data-panel]", { hasText: name })).toHaveCSS("opacity", "1");
+    }
+  });
+
+  test("the products are a plain list with pictures when motion or 3D isn't wanted", async ({ page }) => {
+    const plain = async () => {
+      await expect(page.locator(".story")).not.toHaveAttribute("data-pinned", /.*/);
+      const pictures = page.locator(".tour-shot");
+      await expect(pictures).toHaveCount(3);
+      for (const picture of await pictures.all()) {
+        await picture.scrollIntoViewIfNeeded();
+        await expect(picture).toBeVisible();
+        await expect.poll(() => picture.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+      }
+      for (const panel of await page.locator("[data-panel]").all()) await expect(panel).toHaveCSS("opacity", "1");
+    };
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    await plain();
+    // The shapes don't change by themselves either.
+    await page.waitForTimeout(6500);
+    await expect(page.locator(".home-stage")).toHaveAttribute("data-shape", "fullstack");
+    // A browser that can't draw 3D: the worker fails to start.
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.addInitScript(() => {
+      window.Worker = class {
+        constructor() {
+          throw new Error("no worker");
+        }
+      } as unknown as typeof Worker;
+    });
+    await page.goto("/");
+    await expect(page.locator(".story")).toHaveAttribute("data-failed", "");
+    await plain();
   });
 
   test("the experience page shows every job open, newest first, with client work inside its job", async ({ page }) => {
@@ -271,7 +356,7 @@ test.describe("pages", () => {
     await page.goto("/projects/skycast");
     await expect(page.locator("main").getByTestId("down-skycast")).toHaveText("Not responding");
     await page.goto("/");
-    await expect(page.locator(".proof")).toContainText("built by me, 13 live right now");
+    await expect(page.locator(".home-facts")).toContainText("built by me, 13 live right now");
   });
 
   test("keeps the saved status, with its date, when a new check isn't possible", async ({ page }) => {

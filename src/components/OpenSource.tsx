@@ -27,7 +27,7 @@ const waitingCount = contributions.flatMap(open).length;
 
 const NewTab = () => <span className="sr-only"> (opens in a new tab)</span>;
 
-export function Merged({ children }: { children: ReactNode }) {
+function Merged({ children }: { children: ReactNode }) {
   return (
     <span className="oss-merged">
       <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -57,7 +57,7 @@ function PullLink({ pull, project, label }: { pull: Pull; project: string; label
 }
 
 /** "My work is in Material UI and Ant Design", in words that rise into place one by one. */
-export function OpenSourceTitle({ as: Tag = "h2" }: { as?: "h1" | "h2" }) {
+function OpenSourceTitle({ as: Tag = "h2" }: { as?: "h1" | "h2" }) {
   const intro = "My work is in";
   const count = (text: string) => text.split(" ").length;
   // How many words come before each name, counting the "and" in front of it.
@@ -153,7 +153,7 @@ const SCENES: Record<string, { glow: string; Scene: (props: { fixed: boolean }) 
 };
 
 /** One of the two large fixes. It shows the bug first, then puts the fix on by itself. */
-export function FixPanel({ c, index = 0, as: Tag = "h2" }: { c: Contribution; index?: number; as?: "h2" | "h3" }) {
+function FixPanel({ c, index = 0, as: Tag = "h2" }: { c: Contribution; index?: number; as?: "h2" | "h3" }) {
   // The page arrives with the fix on, for readers without scripts and with less motion.
   const [fixed, setFixed] = useState(true);
   const see = useRef<HTMLDivElement>(null);
