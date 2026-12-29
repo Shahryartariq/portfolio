@@ -212,9 +212,14 @@ test.describe("pages", () => {
     const back = page.getByRole("button", { name: "Previous projects" });
     const more = page.getByRole("button", { name: "More projects" });
     await expect(links).toHaveCount(11);
-    await strip.scrollIntoViewIfNeeded();
+    // The products above take more room once the 3D starts, so wait for that before going to the row.
+    await expect(page.locator(".story")).toHaveAttribute("data-pinned", "");
+    await page.locator(".home-row").evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    await expect(strip).toBeInViewport({ ratio: 0.9 });
+    await page.waitForTimeout(1200); // the row rises into place
     await expect(back).toHaveAttribute("aria-disabled", "true");
     await expect(links.last()).not.toBeInViewport();
+    const top = await page.evaluate(() => scrollY);
     for (let i = 0; i < 15 && (await more.getAttribute("aria-disabled")) === "false"; i++) {
       const from = await strip.evaluate((el) => el.scrollLeft);
       await more.click();
@@ -223,6 +228,7 @@ test.describe("pages", () => {
     }
     await expect(links.last()).toBeInViewport({ ratio: 0.9 });
     await expect(page).toHaveURL("/");
+    expect(await page.evaluate(() => scrollY)).toBe(top);
     await back.click();
     await expect(more).toHaveAttribute("aria-disabled", "false");
     await page.waitForTimeout(700);
