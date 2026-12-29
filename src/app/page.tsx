@@ -1,15 +1,19 @@
 import Image from "next/image";
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import { AreaStage } from "@/components/AreaStage";
 import { HashName } from "@/components/HashName";
 import { JsonLd } from "@/components/JsonLd";
 import { StatusSentence } from "@/components/LiveStatus";
+import { Medals } from "@/components/Medals";
+import { FixPanel, Merged, OpenSourceTitle } from "@/components/OpenSource";
 import { LogoColours, ProjectLogo } from "@/components/ProjectLogo";
+import { ShowTitle, Showcase } from "@/components/Showcase";
 import { Story } from "@/components/Story";
 import { chainData } from "@/data/chain";
 import { contributions, merged } from "@/data/opensource";
 import { projectPath } from "@/data/pages";
-import { about, profile } from "@/data/profile";
+import { profile } from "@/data/profile";
 import { projects, type Project } from "@/data/projects";
 import { screens } from "@/data/screens";
 import { getCalendar } from "@/lib/calendar";
@@ -21,11 +25,16 @@ const shown = ["barabar", "satscope", "bitebox"].map((slug) => projects.find((p)
 const lightScreens: Record<string, string> = { barabar: barabarLight.src };
 const story = shown.map((p) => ({ src: screens[p.slug].src, light: lightScreens[p.slug], glow: p.glow }));
 
-const job = chainData.findLast((d) => d.kind === "job" && !d.pending && !d.end)!;
-const since = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(job.start));
-/** Projects that merged my work, besides the two that are named. */
-const otherMerged = contributions.filter((c) => merged(c).length && !c.result).length;
-const degree = about.education.find((e) => e.medal === "gold")!;
+const strip = ["authforge", "zaproom", "skycast", "luckbox", "whisperbox", "hashwire"];
+
+const [firstFix, ...otherFixes] = contributions.filter((c) => merged(c).length);
+const pullCount = contributions.flatMap((c) => c.pulls).length;
+
+const jobs = chainData.filter((d) => d.kind === "job" && !d.pending).reverse();
+const years = (start: string, end: string | null) => {
+  const [from, to] = [start.slice(0, 4), end?.slice(0, 4) ?? "now"];
+  return from === to ? from : `${from} to ${to}`;
+};
 
 export default async function Home() {
   const calendar = await getCalendar();
@@ -97,35 +106,79 @@ export default async function Home() {
         </section>
       </Story>
 
-      <section className="home-facts wrap" aria-label="Projects, work, open source and degree">
-        <Link href="/projects">
-          <b>{projects.length} products</b>
-          <span>
-            <StatusSentence />
-          </span>
-        </Link>
-        <Link href="/experience">
-          <b>{job.org}</b>
-          <span>
-            {job.title} since {since}
-          </span>
-        </Link>
-        <Link href="/open-source">
-          <b>
-            <ProjectLogo slug="material-ui" /> Material UI and <ProjectLogo slug="ant-design" /> Ant Design
-          </b>
-          <span>merged my fixes, with {otherMerged} other projects</span>
-        </Link>
-        <Link href="/experience#medals">
-          <b>Gold medal</b>
-          <span>
-            {degree.degree}, {degree.school.split(",")[0]}, {degree.years.split(" to ")[1]}
-          </span>
-        </Link>
+      <section className="home-more" aria-label="All projects">
+        <Showcase>
+          <Link className="home-all" href="/projects" data-watch data-reveal>
+            <span>
+              <b>See all {projects.length} projects</b>
+              <span>
+                <StatusSentence />
+              </span>
+            </span>
+            <span className="home-strip" aria-hidden="true">
+              {strip.map((slug) => (
+                <Image key={slug} src={screens[slug]} alt="" sizes="160px" />
+              ))}
+            </span>
+          </Link>
+        </Showcase>
       </section>
 
-      <section className="home-end wrap" aria-labelledby="home-contact">
-        <h2 id="home-contact">Get in touch</h2>
+      <section className="home-part" aria-labelledby="opensource-title">
+        <Showcase className="oss">
+          <OpenSourceTitle />
+          <div className="oss-big home-oss">
+            <FixPanel c={firstFix} as="h3" />
+            <div className="home-fixes" data-watch data-reveal style={{ "--n": 1 } as CSSProperties}>
+              <ul>
+                {otherFixes.map((c) => (
+                  <li key={c.slug}>
+                    <h3>
+                      <ProjectLogo slug={c.slug} />
+                      {c.name}
+                      <Merged>{merged(c).length === 1 ? "Merged" : `${merged(c).length} merged`}</Merged>
+                    </h3>
+                    <p>{c.brief}</p>
+                  </li>
+                ))}
+              </ul>
+              <Link className="show-go" href="/open-source">
+                See all {pullCount} pull requests and my year on GitHub
+              </Link>
+            </div>
+          </div>
+        </Showcase>
+      </section>
+
+      <section className="home-part" aria-labelledby="home-experience">
+        <Showcase>
+          <ShowTitle id="home-experience" text={`Now at ${jobs[0].org}, with two medals in computing`} />
+          <div className="home-jobs">
+            <div data-watch data-reveal>
+              <ul>
+                {jobs.map((j) => (
+                  <li key={j.id}>
+                    <h3>{j.org}</h3>
+                    <span>{years(j.start, j.end)}</span>
+                    <p>
+                      {j.title}. {j.summary}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+              <Link className="show-go" href="/experience">
+                See my full experience
+              </Link>
+            </div>
+            <Medals />
+          </div>
+        </Showcase>
+      </section>
+
+      <section className="home-part home-end wrap" aria-labelledby="home-contact">
+        <h2 className="show-title show-title-part" id="home-contact">
+          Get in touch
+        </h2>
         <a className="contact-mail" href={`mailto:${profile.email}`}>
           {profile.email}
         </a>
@@ -136,6 +189,9 @@ export default async function Home() {
           <a className="btn" href={profile.links.linkedin} target="_blank" rel="noopener me">
             LinkedIn
           </a>
+          <Link className="btn" href="/contact">
+            Send a message
+          </Link>
         </p>
       </section>
     </main>

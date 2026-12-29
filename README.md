@@ -10,7 +10,7 @@ My portfolio as a full-stack engineer working across AI, blockchain and security
 
 | Page | What it holds |
 | --- | --- |
-| `/` | The short version: who I am, three products on a 3D laptop, four facts and how to reach me |
+| `/` | The short version: who I am, three products on a 3D laptop, one open source fix, jobs and medals |
 | `/projects` | Every product I shipped, with its live status |
 | `/projects/<name>` | One product: its screens, what it does and how it is put together |
 | `/open-source` | Pull requests, and my GitHub year as a 3D city |

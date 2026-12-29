@@ -16,12 +16,9 @@ test.describe("pages", () => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Muhammad Shehryar Tariq");
     await expect(page.locator("article .tour-say > p")).toHaveText(["Barabar", "Satscope", "Bitebox"]);
-    await expect(page.locator(".home-facts a")).toHaveText([
-      "14 productsbuilt by me, every one live",
-      "VisionTechFull Stack Developer since February 2026",
-      /Material UI and .*Ant Designmerged my fixes, with 3 other projects/,
-      "Gold medalMS in Cyber Security, FAST NUCES, 2024",
-    ]);
+    await expect(page.locator(".home-all")).toContainText("built by me, every one live");
+    await expect(page.locator(".home-jobs h3").first()).toHaveText("VisionTech");
+    await expect(page.locator(".home-fixes .oss-merged")).toHaveText(["2 merged", "Merged", "3 merged", "Merged"]);
     const main = page.locator("main");
     for (const [name, url] of [
       ["See my projects", "/projects"],
@@ -29,10 +26,10 @@ test.describe("pages", () => {
       [/See how I built it ?: Barabar/, "/projects/barabar"],
       [/See how I built it ?: Satscope/, "/projects/satscope"],
       [/See how I built it ?: Bitebox/, "/projects/bitebox"],
-      [/14 products/, "/projects"],
-      [/VisionTech/, "/experience"],
-      [/Material UI/, "/open-source"],
-      [/Gold medal/, "/experience#medals"],
+      [/See all 14 projects/, "/projects"],
+      [/See all 13 pull requests/, "/open-source"],
+      ["See my full experience", "/experience"],
+      ["Send a message", "/contact"],
     ] as const) {
       await expect(main.getByRole("link", { name })).toHaveAttribute("href", url);
     }
@@ -201,7 +198,7 @@ test.describe("pages", () => {
     // The laptop stays with the products and never covers what follows them.
     await page.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: "instant" }));
     const gap = await page.evaluate(
-      () => document.querySelector(".home-facts")!.getBoundingClientRect().top - document.querySelector(".story-pin")!.getBoundingClientRect().bottom,
+      () => document.querySelector(".home-more")!.getBoundingClientRect().top - document.querySelector(".story-pin")!.getBoundingClientRect().bottom,
     );
     expect(gap).toBeGreaterThanOrEqual(-1);
     expect(errors).toEqual([]);
@@ -356,7 +353,7 @@ test.describe("pages", () => {
     await page.goto("/projects/skycast");
     await expect(page.locator("main").getByTestId("down-skycast")).toHaveText("Not responding");
     await page.goto("/");
-    await expect(page.locator(".home-facts")).toContainText("built by me, 13 live right now");
+    await expect(page.locator(".home-all")).toContainText("built by me, 13 live right now");
   });
 
   test("keeps the saved status, with its date, when a new check isn't possible", async ({ page }) => {

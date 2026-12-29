@@ -2118,51 +2118,16 @@ button.show-go {
   }
 }
 
-/* Four facts, each leading to the page that shows it. */
-.home-facts {
-  padding-top: clamp(3.5rem, 7vw, 6rem);
+.home-more {
+  padding-top: clamp(3rem, 6vw, 5rem);
 }
 
-.home-facts a {
-  display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  gap: 0.2rem 2rem;
-  align-items: baseline;
-  padding-block: 1.6rem;
-  border-top: 1px solid var(--rule);
-  text-decoration: none;
+.home-part {
+  padding-top: clamp(4.5rem, 9vw, 7.5rem);
 }
 
-.home-facts a:last-child {
-  border-bottom: 1px solid var(--rule);
-}
-
-.home-facts b {
-  font-size: clamp(1.5rem, 2.6vw, 2rem);
-  font-weight: 740;
-  font-stretch: 108%;
-  line-height: 1.2;
-  letter-spacing: -0.03em;
-  transition: translate 0.25s;
-}
-
-.home-facts svg {
-  width: 0.95em;
-  height: 0.95em;
-  vertical-align: -0.1em;
-}
-
-.home-facts span {
-  font-size: 1.125rem;
-  color: var(--dim);
-}
-
-.home-facts a:hover b {
-  translate: 0.5rem 0;
-}
-
-.home-facts a:hover span {
-  color: var(--ink);
+.home-part .oss-big {
+  margin-top: clamp(2rem, 4vw, 3rem);
 }
 
 .home-all {
@@ -2209,18 +2174,95 @@ button.show-go {
   transform: translateX(-1.2rem);
 }
 
-.home-end {
-  padding-block: clamp(5rem, 10vw, 8rem) clamp(4rem, 8vw, 6.5rem);
+.home-oss {
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 1.25rem 3rem;
 }
 
-.home-end h2 {
-  font-size: 1.25rem;
-  font-weight: 650;
+.home-oss .show-panel {
+  min-height: 33rem;
+}
+
+.home-fixes {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.home-fixes li {
+  padding-block: 1.05rem;
+  border-top: 1px solid var(--rule);
+}
+
+.home-fixes li:first-child {
+  padding-top: 0.3rem;
+  border: 0;
+}
+
+.home-fixes h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 1.15rem;
+  font-weight: 680;
+}
+
+.home-fixes h3 > svg {
+  width: 1.3rem;
+  height: 1.3rem;
+}
+
+.home-fixes .oss-merged {
+  margin-left: auto;
+  font-size: 0.9375rem;
+}
+
+.home-fixes p {
+  margin-top: 0.2rem;
   color: var(--dim);
 }
 
-.home-end .contact-mail {
-  margin-top: 0.9rem;
+.home-jobs {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 2.5rem 3rem;
+  align-items: start;
+  margin-top: clamp(2rem, 4vw, 3rem);
+}
+
+.home-jobs > div li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.1rem 1rem;
+  align-items: center;
+  padding-block: 1.15rem;
+  border-top: 1px solid var(--rule);
+}
+
+.home-jobs > div h3 {
+  font-size: clamp(1.25rem, 2vw, 1.55rem);
+  font-weight: 720;
+  font-stretch: 108%;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+
+.home-jobs > div li > :not(h3) {
+  color: var(--dim);
+}
+
+.home-jobs > div li p {
+  grid-column: 1 / -1;
+}
+
+.home-jobs > div .show-go {
+  display: inline-block;
+  margin-top: 0.75rem;
+}
+
+.home-end {
+  padding-bottom: clamp(4rem, 8vw, 6.5rem);
 }
 
 /* ───────── A project's own page ───────── */
@@ -2563,7 +2605,8 @@ button.show-go {
 @media (max-width: 860px) {
   .home-intro,
   .tour-panel,
-  .home-facts a,
+  .home-oss,
+  .home-jobs,
   .page .medals,
   .part-row,
   .part-row[data-flip],
@@ -2577,10 +2620,6 @@ button.show-go {
 
   .home-hero {
     align-content: start;
-  }
-
-  .home-facts a {
-    padding-block: 1.25rem;
   }
 
   /* Words on top, the laptop under them. */
@@ -2614,6 +2653,10 @@ button.show-go {
   .home-all {
     grid-template-columns: minmax(0, 1fr);
     gap: 1.1rem;
+  }
+
+  .home-oss .show-panel {
+    min-height: 0;
   }
 
   .part-row[data-flip] > :first-child {
@@ -3552,6 +3595,7 @@ section[tabindex="-1"]:focus {
     box-shadow: 0 0 0 1px var(--rule);
   }
 
+  .home-part,
   .page-part,
   .project-part {
     padding-top: 2.5rem;
