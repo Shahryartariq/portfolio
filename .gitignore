@@ -10,3 +10,8 @@ test-results
 next-env.d.ts
 .vercel
 .DS_Store
+
+# Private or local files: this repository is public
+/Portfolio Images/
+*[Rr]esume*.pdf
+*.pem
