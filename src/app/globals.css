@@ -2118,10 +2118,6 @@ button.show-go {
   }
 }
 
-.home-more {
-  padding-top: clamp(3rem, 6vw, 5rem);
-}
-
 .home-part {
   padding-top: clamp(4.5rem, 9vw, 7.5rem);
 }
@@ -2174,61 +2170,164 @@ button.show-go {
   transform: translateX(-1.2rem);
 }
 
-/* On the home page the row moves, and each picture is a link of its own. */
-.home-row {
-  margin-top: 0;
+/* ── The turning row of projects (ProjectDeck.tsx) ── */
+@property --glow {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
 }
 
-.home-row-all {
-  display: block;
-  text-decoration: none;
-}
-
-.home-row-all:hover b {
-  text-decoration: underline;
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 0.25em;
-}
-
-.home-row-arrows {
+.deck-head {
   display: flex;
-  gap: 0.6rem;
-  margin-top: 1.1rem;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  align-items: end;
+  justify-content: space-between;
 }
 
-.home-row-arrows button {
+.deck-head p {
+  display: grid;
+  justify-items: end;
+  gap: 0.2rem;
+  padding-bottom: 0.5rem;
+}
+
+.deck-head p span {
+  color: var(--dim);
+}
+
+.deck {
+  --w: min(clamp(20rem, 46vw, 46rem), 80vw, max(84vh, 18rem));
+  position: relative;
+  overflow: clip;
+  padding-block: clamp(2rem, 3.5vw, 3.5rem) 0.5rem;
+  transition: --glow 1.1s;
+}
+
+/* The light of the project in the middle. */
+.deck::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 4rem;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--glow) 34%, transparent), transparent);
+  opacity: 0.8;
+}
+
+.deck-stage {
+  position: relative;
+  perspective: 1500px;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.deck-stage[data-dragging] {
+  cursor: grabbing;
+}
+
+.deck-stage ul {
+  display: grid;
+  justify-content: center;
+  transform-style: preserve-3d;
+}
+
+.deck-stage li {
+  grid-area: 1 / 1;
+  width: var(--w);
+}
+
+.deck-stage a {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  border-radius: clamp(10px, 1.2vw, 18px);
+  background: var(--deck);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--ink) 16%, transparent),
+    0 2.5rem 5rem -1.5rem rgb(2 8 18 / 0.65);
+}
+
+.deck-stage a:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.deck-stage[data-dragging] a {
+  cursor: grabbing;
+}
+
+/* The further back, the more it sinks into the page. */
+.deck-stage a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--night);
+  opacity: var(--shade, 0);
+  transition: opacity 0.25s;
+}
+
+.deck-stage li:hover a::after {
+  opacity: calc(var(--shade, 0) * 0.45);
+}
+
+.deck-stage img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1.68;
+  object-fit: cover;
+  object-position: 0 0;
+}
+
+.deck-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.deck-foot {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 34rem) auto;
+  gap: 1rem 2rem;
+  align-items: center;
+  justify-content: center;
+  margin-top: clamp(1.75rem, 3vw, 2.75rem);
+  padding-inline: var(--gutter, 1.25rem);
+}
+
+.deck-foot button {
   display: grid;
   place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  border: 1px solid var(--rule);
+  width: 3.25rem;
+  height: 3.25rem;
+  border: 1px solid color-mix(in srgb, var(--ink) 28%, transparent);
   border-radius: 50%;
-  background: none;
+  background: color-mix(in srgb, var(--night) 60%, transparent);
   color: var(--ink);
   cursor: pointer;
   transition:
     background 0.2s,
     color 0.2s,
-    opacity 0.2s;
+    scale 0.2s;
+}
+
+.deck-foot button:active {
+  scale: 0.92;
 }
 
 @media (hover: hover) {
-  .home-row-arrows button:hover {
+  .deck-foot button:hover {
     background: var(--ink);
-    color: var(--deck);
+    color: var(--night);
   }
 }
 
-.home-row-arrows button[aria-disabled="true"] {
-  background: none;
-  color: var(--ink);
-  opacity: 0.35;
-  cursor: default;
-}
-
-.home-row-arrows svg {
-  width: 1.25rem;
-  height: 1.25rem;
+.deck-foot svg {
+  width: 1.4rem;
+  height: 1.4rem;
   fill: none;
   stroke: currentcolor;
   stroke-width: 2;
@@ -2236,63 +2335,47 @@ button.show-go {
   stroke-linejoin: round;
 }
 
-/* The pictures fade out on the side where there are more. */
-.home-row-strip {
-  --before: 1.5rem;
-  --after: 4rem;
-  display: flex;
-  gap: 1rem;
-  margin-left: -5px;
-  padding: 5px var(--pad) 5px 5px;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x proximity;
-  scroll-padding-left: 1.5rem;
-  scrollbar-width: none;
-  mask-image: linear-gradient(to right, transparent, #000 var(--before), #000 calc(100% - var(--after)), transparent);
+.deck-say {
+  min-height: 5.6rem;
+  text-align: center;
 }
 
-.home-row-strip::-webkit-scrollbar {
-  display: none;
-}
-
-.home-row-strip[data-start] {
-  --before: 0px;
-}
-
-.home-row-strip[data-end] {
-  --after: 0px;
-}
-
-.home-row-strip li {
-  flex: none;
-  width: 11.5rem;
-  scroll-snap-align: start;
-}
-
-.home-row-strip a {
+.deck-say b,
+.deck-say span {
   display: block;
-  border-radius: 7px;
+}
+
+.deck-say b {
+  font-size: clamp(1.6rem, 2.6vw, 2.1rem);
+  font-weight: 740;
+  font-stretch: 110%;
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+}
+
+.deck-say span {
+  margin-top: 0.2rem;
   color: var(--dim);
-  text-decoration: none;
+  font-size: 1.125rem;
+  text-wrap: balance;
 }
 
-.home-row-strip img {
-  display: block;
-  width: 100%;
-  height: auto;
-  margin-bottom: 0.5rem;
-  border-radius: 7px;
-  box-shadow: 0 0 0 1px var(--rule);
-  transition: box-shadow 0.2s;
+@media (prefers-reduced-motion: no-preference) {
+  .deck-say b,
+  .deck-say span {
+    animation: deck-say 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+
+  .deck-say span {
+    animation-delay: 70ms;
+  }
 }
 
-.home-row-strip a:hover {
-  color: var(--ink);
-}
-
-.home-row-strip a:hover img {
-  box-shadow: 0 0 0 2px var(--dim);
+@keyframes deck-say {
+  from {
+    opacity: 0;
+    transform: translateY(0.9rem);
+  }
 }
 
 .home-oss {
@@ -2382,77 +2465,89 @@ button.show-go {
   margin-top: 0.75rem;
 }
 
+/* ── The end: the points come back as words (Closing.tsx) ── */
 .home-end {
-  padding-bottom: clamp(4rem, 8vw, 6.5rem);
+  padding-top: clamp(2rem, 5vw, 4rem);
 }
 
-/* The last panel: how to reach me, beside my photo. */
-.talk {
-  --back: #3b6296;
-  --back-edge: #173250;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 25rem);
-  overflow: hidden;
-  border-radius: 14px;
-  background: var(--deck);
-  box-shadow: var(--edge);
-}
-
-:root[data-theme="light"] .talk {
-  --back: #eef3fb;
-  --back-edge: #bccbe0;
-}
-
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) .talk {
-    --back: #eef3fb;
-    --back-edge: #bccbe0;
-  }
-}
-
-.talk-say {
+.closing {
+  position: relative;
   display: grid;
   align-content: center;
-  justify-items: start;
-  padding: clamp(2rem, 5vw, 4rem) clamp(1.35rem, 5vw, 4rem);
+  min-height: min(100vh - 7rem, 54rem);
+  min-height: min(100svh - 7rem, 54rem);
+  overflow: clip;
+  text-align: center;
 }
 
-.talk-say .show-go {
-  margin-top: 1.6rem;
+.closing canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  mask-image: linear-gradient(transparent, #000 22%, #000 82%, transparent);
+}
+
+.closing h2 {
+  position: relative;
+}
+
+.closing-words {
+  display: inline-flex;
+  gap: 0 0.24em;
+  font-size: min(15vw, 17rem, 38vh);
+  font-weight: 800;
+  font-stretch: 125%;
+  line-height: 1.1;
+  letter-spacing: -0.012em;
+  white-space: nowrap;
+}
+
+.closing[data-points] .closing-words {
+  opacity: 0;
+}
+
+.closing-ways {
+  position: relative;
+  margin-top: clamp(0.75rem, 1.5vw, 1.5rem);
+}
+
+.closing-ways p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.25rem;
+  align-items: center;
+  justify-content: center;
+}
+
+.closing-ways p + p {
+  gap: 0.7rem;
+  margin-top: 1.5rem;
+}
+
+.closing-ways .show-go {
   font-size: clamp(1.125rem, 2vw, 1.375rem);
 }
 
-.talk-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 1.4rem;
-  margin: 0.4rem 0 1.6rem;
-}
-
-.talk-links > * {
-  padding: 0.6rem 0;
+.closing-quiet {
+  padding: 0.5rem 0;
   border: 0;
   background: none;
   color: var(--dim);
   font-weight: 600;
-  text-decoration: none;
   cursor: pointer;
 }
 
-.talk-links > :hover {
+.closing-quiet:hover {
   color: var(--ink);
   text-decoration: underline;
   text-underline-offset: 0.3em;
 }
 
-.talk-photo {
-  display: block;
-  width: 100%;
-  height: 100%;
-  padding-top: 1.5rem;
-  background: radial-gradient(circle at 50% 52%, var(--back), var(--back-edge) 78%);
-  object-fit: cover;
-  object-position: 50% 0;
+/* The scene runs into the footer. */
+body:has(.closing) .foot {
+  border-color: transparent;
 }
 
 /* ───────── A project's own page ───────── */
@@ -2845,21 +2940,9 @@ button.show-go {
     gap: 1.1rem;
   }
 
-  .talk {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 42%);
-  }
-
-  .home-row-say {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.8rem;
-    align-items: center;
-    justify-content: space-between;
-    padding-right: var(--pad);
-  }
-
-  .home-row-arrows {
-    margin-top: 0;
+  .deck-head p {
+    justify-items: start;
+    padding-bottom: 0;
   }
 
   .home-oss .show-panel {
@@ -2885,16 +2968,42 @@ button.show-go {
 }
 
 @media (max-width: 640px) {
-  .talk {
-    grid-template-columns: minmax(0, 1fr);
+  .deck-foot {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem 0.75rem;
   }
 
-  .talk-say .show-go {
-    font-size: clamp(1rem, 4.6vw, 1.25rem);
+  .deck-foot button:first-child {
+    justify-self: end;
   }
 
-  .talk-links {
-    column-gap: 1rem;
+  .deck-say {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    min-height: 6.8rem;
+  }
+
+  .closing {
+    min-height: min(100svh - 9rem, 44rem);
+  }
+
+  /* One word a line, each as wide as the phone. */
+  .closing-words {
+    flex-direction: column;
+    align-items: center;
+    font-size: min(34vw, 13rem, 30vh);
+    line-height: 0.95;
+  }
+
+  .closing-ways {
+    margin-top: 2rem;
+  }
+
+  .closing-ways .btn-primary {
+    flex: 1 0 100%;
+    max-width: 17rem;
+    margin-inline: 1.25rem;
+    justify-content: center;
   }
 }
 
@@ -3739,9 +3848,8 @@ section[tabindex="-1"]:focus {
   .story-back,
   .home-stage,
   .home-strip,
-  .home-row-strip,
-  .home-row-arrows,
-  .talk-photo,
+  .deck,
+  .closing canvas,
   .project-next,
   .skyline-stage,
   .skyline-bar,

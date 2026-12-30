@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { AreaStage } from "@/components/AreaStage";
+import { Closing } from "@/components/Closing";
 import { CopyEmail } from "@/components/CopyEmail";
 import { HashName } from "@/components/HashName";
 import { JsonLd } from "@/components/JsonLd";
@@ -9,7 +10,7 @@ import { StatusSentence } from "@/components/LiveStatus";
 import { Medals } from "@/components/Medals";
 import { FixPanel, Merged, OpenSourceTitle } from "@/components/OpenSource";
 import { LogoColours, ProjectLogo } from "@/components/ProjectLogo";
-import { ProjectRow } from "@/components/ProjectRow";
+import { ProjectDeck } from "@/components/ProjectDeck";
 import { ShowTitle, Showcase } from "@/components/Showcase";
 import { Story } from "@/components/Story";
 import { chainData } from "@/data/chain";
@@ -17,10 +18,9 @@ import { contributions, merged } from "@/data/opensource";
 import { projectPath } from "@/data/pages";
 import { profile } from "@/data/profile";
 import { projects, type Project } from "@/data/projects";
-import { screens } from "@/data/screens";
+import { deckScreens, screens } from "@/data/screens";
 import { getCalendar } from "@/lib/calendar";
 import { person } from "@/lib/structured-data";
-import portrait from "@/photos/portrait.webp";
 import barabarLight from "@/screens/pages/barabar-home-light.webp";
 
 /** The home page shows three products, one at a time. The rest are one click away. */
@@ -28,10 +28,13 @@ const shown = ["barabar", "satscope", "bitebox"].map((slug) => projects.find((p)
 const lightScreens: Record<string, string> = { barabar: barabarLight.src };
 const story = shown.map((p) => ({ src: screens[p.slug].src, light: lightScreens[p.slug], glow: p.glow }));
 
-/** The row under them has the rest. */
+/** The turning row under them has the rest, in the order of its screens. */
+const order = Object.keys(deckScreens);
+const place = (p: Project) => (order.indexOf(p.slug) + order.length + 1) % (order.length + 1);
 const others = projects
   .filter((p) => !shown.includes(p))
-  .map((p) => ({ name: p.name, href: projectPath(p.slug), screen: screens[p.slug] }));
+  .sort((a, b) => place(a) - place(b))
+  .map((p) => ({ name: p.name, line: p.result, href: projectPath(p.slug), glow: p.glow, screen: deckScreens[p.slug] ?? screens[p.slug] }));
 
 const [firstFix, ...otherFixes] = contributions.filter((c) => merged(c).length);
 const pullCount = contributions.flatMap((c) => c.pulls).length;
@@ -112,17 +115,21 @@ export default async function Home() {
         </section>
       </Story>
 
-      <section className="home-more" aria-label="All projects">
+      <section className="home-part home-more" aria-labelledby="home-more">
         <Showcase>
-          <ProjectRow items={others}>
-            <Link className="home-row-all" href="/projects">
-              <b>See all {projects.length} projects</b>
+          <div className="deck-head">
+            <ShowTitle id="home-more" text={`And ${others.length} more`} />
+            <p data-watch data-reveal>
+              <Link className="show-go" href="/projects">
+                See all {projects.length} projects
+              </Link>
               <span>
                 <StatusSentence />
               </span>
-            </Link>
-          </ProjectRow>
+            </p>
+          </div>
         </Showcase>
+        <ProjectDeck cards={others} />
       </section>
 
       <section className="home-part" aria-labelledby="opensource-title">
@@ -176,30 +183,28 @@ export default async function Home() {
         </Showcase>
       </section>
 
-      <section className="home-part home-end wrap" aria-labelledby="home-contact">
-        <div className="talk">
-          <div className="talk-say">
-            <h2 className="show-title show-title-part" id="home-contact">
-              Let’s talk
-            </h2>
-            <a className="show-go" href={`mailto:${profile.email}`}>
-              {profile.email}
-            </a>
-            <p className="talk-links">
-              <CopyEmail email={profile.email} className="" />
-              <a href={profile.links.github} target="_blank" rel="noopener me">
+      <section className="home-end" aria-labelledby="home-contact">
+        <Closing words="Let’s talk" id="home-contact">
+          <Showcase className="closing-ways">
+            <p data-watch data-reveal>
+              <a className="show-go" href={`mailto:${profile.email}`}>
+                {profile.email}
+              </a>
+              <CopyEmail email={profile.email} className="closing-quiet" />
+            </p>
+            <p data-watch data-reveal style={{ "--n": 1 } as CSSProperties}>
+              <Link className="btn btn-primary" href="/contact">
+                Send me a message
+              </Link>
+              <a className="btn" href={profile.links.github} target="_blank" rel="noopener me">
                 GitHub
               </a>
-              <a href={profile.links.linkedin} target="_blank" rel="noopener me">
+              <a className="btn" href={profile.links.linkedin} target="_blank" rel="noopener me">
                 LinkedIn
               </a>
             </p>
-            <Link className="btn btn-primary" href="/contact">
-              Send me a message
-            </Link>
-          </div>
-          <Image className="talk-photo" src={portrait} alt={`Portrait of ${profile.name}`} sizes="(max-width: 640px) 100vw, 400px" />
-        </div>
+          </Showcase>
+        </Closing>
       </section>
     </main>
   );

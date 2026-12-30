@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, type ReactNo
 import type { ShapeId } from "@/lib/shapes";
 import type { Place, StoryEngine, StoryMessage, StoryOptions } from "@/lib/story-engine";
 import type { StoryIn } from "@/lib/story.worker";
+import { isLight } from "@/lib/theme";
 
 type Send = (m: StoryMessage) => void;
 /** Either a worker that renders on an OffscreenCanvas, or the engine on the main thread. */
@@ -13,10 +14,6 @@ const StoryContext = createContext<Send>(() => {});
 /** Tells the 3D object something, such as which shape to take. */
 export const useStory = () => useContext(StoryContext);
 
-const isLight = () => {
-  const t = document.documentElement.dataset.theme;
-  return t ? t === "light" : window.matchMedia("(prefers-color-scheme: light)").matches;
-};
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
 const smooth = (a: number, b: number, x: number) => {
   const t = clamp((x - a) / (b - a));
