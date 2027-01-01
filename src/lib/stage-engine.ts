@@ -1,14 +1,7 @@
+import { AREA_COLORS, hexToRgb } from "./area-colors";
 import * as THREE from "./three-lite";
 import { buildShape, type ShapeId } from "./shapes";
 
-/** Dark theme colours (additive glow) and light theme colours (solid). */
-const COLORS: Record<ShapeId, { dark: string; light: string }> = {
-  core: { dark: "#a9b6ff", light: "#2f43c7" },
-  fullstack: { dark: "#7fb0ff", light: "#1650b8" },
-  ai: { dark: "#c9a2ff", light: "#6630b8" },
-  blockchain: { dark: "#f6c065", light: "#a86a00" },
-  security: { dark: "#55e0c6", light: "#08806f" },
-};
 const CORE_MIX: ShapeId[] = ["fullstack", "ai", "blockchain", "security"];
 const MORPH_MS = 1300;
 
@@ -37,11 +30,6 @@ export type Engine = {
   visible(v: boolean): void;
   dispose(): void;
 };
-
-function hexToRgb(hex: string): [number, number, number] {
-  const v = parseInt(hex.slice(1), 16);
-  return [((v >> 16) & 255) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255];
-}
 
 function easeInOut(t: number) {
   return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
@@ -145,7 +133,7 @@ export function createEngine(canvas: HTMLCanvasElement | OffscreenCanvas, o: Eng
   const fillColors = (id: ShapeId, arr: Float32Array) => {
     for (let i = 0; i < N; i++) {
       const key = id === "core" ? CORE_MIX[i % 4] : id;
-      arr.set(hexToRgb(COLORS[key][light ? "light" : "dark"]), i * 3);
+      arr.set(hexToRgb(AREA_COLORS[key][light ? "light" : "dark"]), i * 3);
     }
   };
   const applyBlending = () => {

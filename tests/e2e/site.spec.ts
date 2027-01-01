@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { oldSections, pages, projectPath } from "../../src/data/pages";
 import { projects } from "../../src/data/projects";
 
@@ -15,19 +15,22 @@ test.describe("pages", () => {
     page.on("pageerror", (e) => errors.push(e.message));
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Muhammad Shehryar Tariq");
-    await expect(page.locator(".proof")).toContainText("14 products");
-    await expect(page.locator(".proof")).toContainText("built by me, every one live");
-    await expect(page.locator("article .work-name")).toHaveText([/^Barabar/, /^Satscope/, /^Bitebox/]);
+    await expect(page.locator("article .tour-say > p")).toHaveText(["Barabar", "Satscope", "Bitebox"]);
+    await expect(page.locator(".deck-head")).toContainText("built by me, every one live");
     await expect(page.locator(".home-jobs h3").first()).toHaveText("VisionTech");
     await expect(page.locator(".home-fixes .oss-merged")).toHaveText(["2 merged", "Merged", "3 merged", "Merged"]);
     const main = page.locator("main");
     for (const [name, url] of [
       ["See my projects", "/projects"],
       ["Contact me", "/contact"],
+      [/See how I built it ?: Barabar/, "/projects/barabar"],
+      [/See how I built it ?: Satscope/, "/projects/satscope"],
+      [/See how I built it ?: Bitebox/, "/projects/bitebox"],
       [/See all 14 projects/, "/projects"],
       [/See all 13 pull requests/, "/open-source"],
       ["See my full experience", "/experience"],
-      ["Send a message", "/contact"],
+      ["Send me a message", "/contact"],
+      ["shahryartariq57@gmail.com", "mailto:shahryartariq57@gmail.com"],
     ] as const) {
       await expect(main.getByRole("link", { name })).toHaveAttribute("href", url);
     }
@@ -153,7 +156,7 @@ test.describe("pages", () => {
 
   test("picking an area on the home page changes the 3D object", async ({ page }) => {
     await page.goto("/");
-    const stage = page.locator(".stage3d");
+    const stage = page.locator(".home-stage");
     for (const [name, shape] of [["AI", "ai"], ["Security", "security"], ["Full-stack", "fullstack"], ["Blockchain", "blockchain"]]) {
       const button = page.locator(".home-areas").getByRole("button", { name, exact: true });
       await button.click();
@@ -161,9 +164,167 @@ test.describe("pages", () => {
       await expect(stage).toHaveAttribute("data-shape", shape);
     }
     // It stays on the choice instead of playing on.
-    await page.waitForTimeout(4200);
+    await page.waitForTimeout(6500);
     await expect(stage).toHaveAttribute("data-shape", "blockchain");
     await expect(page.locator(".home-say")).toContainText("Wallet tools");
+  });
+
+  test("the 3D object goes round the four areas by itself, and starts again", async ({ page }) => {
+    test.slow();
+    await page.goto("/");
+    const stage = page.locator(".home-stage");
+    await stage.locator("[data-cloud]").scrollIntoViewIfNeeded();
+    for (const [shape, name] of [["fullstack", "Full-stack"], ["ai", "AI"], ["blockchain", "Blockchain"], ["security", "Security"], ["fullstack", "Full-stack"]]) {
+      await expect(stage).toHaveAttribute("data-shape", shape, { timeout: 9000 });
+      await expect(stage.locator("[aria-pressed=true]")).toHaveText(name);
+    }
+  });
+
+  test("scrolling shows one product at a time beside the laptop", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto("/");
+    await expect(page.locator(".story")).toHaveAttribute("data-ready", "", { timeout: 15_000 });
+    const panels = page.locator("[data-panel]");
+    for (let i = 0; i < 3; i++) {
+      await page.evaluate((i) => {
+        const tour = document.querySelector<HTMLElement>("[data-tour]")!;
+        const top = tour.getBoundingClientRect().top + scrollY;
+        scrollTo({ top: top + (i / 2) * (tour.offsetHeight - innerHeight), behavior: "instant" });
+      }, i);
+      for (let j = 0; j < 3; j++) await expect(panels.nth(j)).toHaveCSS("opacity", i === j ? "1" : "0");
+      await expect(panels.nth(i).getByRole("link")).toBeInViewport();
+    }
+    // The laptop stays with the products and never covers what follows them.
+    await page.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: "instant" }));
+    const gap = await page.evaluate(
+      () => document.querySelector(".home-more")!.getBoundingClientRect().top - document.querySelector(".story-pin")!.getBoundingClientRect().bottom,
+    );
+    expect(gap).toBeGreaterThanOrEqual(-1);
+    expect(errors).toEqual([]);
+  });
+
+  /** Brings the other projects to the middle of the window, once the 3D above has taken its room. */
+  const toDeck = async (page: Page, pinned = true) => {
+    await page.goto("/");
+    if (pinned) await expect(page.locator(".story")).toHaveAttribute("data-pinned", "");
+    await page.locator(".deck").evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    await expect(page.locator(".deck-stage a").first()).toBeInViewport({ ratio: 0.9 });
+  };
+
+  test("the other projects turn by their arrows and by dragging, and each opens its project", async ({ page }) => {
+    await toDeck(page);
+    const deck = page.locator(".deck");
+    const links = deck.getByRole("link");
+    const name = deck.locator(".deck-say b");
+    await expect(links).toHaveCount(11);
+    const names = await links.allTextContents();
+    await deck.getByRole("button", { name: "Previous project" }).click();
+    await expect(name).toHaveText(names[10]);
+    const more = deck.getByRole("button", { name: "Next project" });
+    for (const next of names) {
+      await more.click();
+      await expect(name).toHaveText(next);
+    }
+    // Dragging turns the row and never opens a project.
+    const at = async () => (await links.nth(names.indexOf((await name.textContent())!)).boundingBox())!;
+    await page.waitForTimeout(1200); // the last turn settles
+    const box = await at();
+    const y = box.y + box.height / 2;
+    await page.mouse.move(box.x + box.width * 0.7, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.1, y, { steps: 12 });
+    await page.waitForTimeout(150); // held still, so it isn't a flick
+    await page.mouse.up();
+    await expect(name).toHaveText(names[0]);
+    await expect(page).toHaveURL("/");
+    // Once taken over, it no longer turns by itself.
+    await page.mouse.move(2, 2);
+    await page.waitForTimeout(4500);
+    await expect(name).toHaveText(names[0]);
+    const middle = await at();
+    await page.mouse.click(middle.x + middle.width / 2, middle.y + middle.height / 2);
+    await expect(page).toHaveURL("/projects/skycast");
+  });
+
+  test("the other projects turn by themselves until the keyboard takes over", async ({ page, isMobile }) => {
+    await toDeck(page);
+    const links = page.locator(".deck").getByRole("link");
+    const name = page.locator(".deck-say b");
+    await expect(name).toHaveText((await links.nth(1).textContent())!, { timeout: 12_000 });
+    if (isMobile) return; // phones have no Tab key
+    await links.nth(4).focus();
+    await page.keyboard.press("Tab");
+    await expect(links.nth(5)).toBeFocused();
+    await expect(name).toHaveText((await links.nth(5).textContent())!);
+    await expect(links.nth(5)).toBeInViewport({ ratio: 0.9 });
+  });
+
+  test("the page ends with the words made of points", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Let’s talk" })).toHaveCount(1);
+    await expect(page.locator(".closing")).toHaveAttribute("data-points", "");
+    await expect(page.locator(".closing canvas")).toHaveCount(1);
+    await page.locator(".closing").getByRole("link", { name: "Send me a message" }).click();
+    await expect(page).toHaveURL("/contact");
+  });
+
+  test("with less motion the projects stay still and the ending is plain words", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await toDeck(page, false);
+    const links = page.locator(".deck").getByRole("link");
+    const name = page.locator(".deck-say b");
+    await page.waitForTimeout(4500);
+    await expect(name).toHaveText((await links.first().textContent())!);
+    await page.getByRole("button", { name: "Next project" }).click();
+    await expect(name).toHaveText((await links.nth(1).textContent())!);
+    await expect(page.locator(".closing canvas")).toHaveCount(0);
+    await expect(page.locator(".closing-words")).toHaveCSS("opacity", "1");
+  });
+
+  test("tabbing to a product's link brings that product up", async ({ page, isMobile }) => {
+    test.skip(isMobile, "phones have no Tab key");
+    await page.goto("/");
+    await expect(page.locator(".story")).toHaveAttribute("data-pinned", "");
+    await page.getByRole("button", { name: "Security", exact: true }).focus();
+    for (const name of ["Barabar", "Satscope", "Bitebox"]) {
+      await page.keyboard.press("Tab");
+      await expect(page.getByRole("link", { name: new RegExp(`See how I built it ?: ${name}`) })).toBeFocused();
+      await expect(page.locator("[data-panel]", { hasText: name })).toHaveCSS("opacity", "1");
+    }
+  });
+
+  test("the products are a plain list with pictures when motion or 3D isn't wanted", async ({ page }) => {
+    const plain = async () => {
+      await expect(page.locator(".story")).not.toHaveAttribute("data-pinned", /.*/);
+      const pictures = page.locator(".tour-shot");
+      await expect(pictures).toHaveCount(3);
+      for (const picture of await pictures.all()) {
+        await picture.scrollIntoViewIfNeeded();
+        await expect(picture).toBeVisible();
+        await expect.poll(() => picture.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+      }
+      for (const panel of await page.locator("[data-panel]").all()) await expect(panel).toHaveCSS("opacity", "1");
+    };
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    await plain();
+    // The shapes don't change by themselves either.
+    await page.waitForTimeout(6500);
+    await expect(page.locator(".home-stage")).toHaveAttribute("data-shape", "fullstack");
+    // A browser that can't draw 3D: the worker fails to start.
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.addInitScript(() => {
+      window.Worker = class {
+        constructor() {
+          throw new Error("no worker");
+        }
+      } as unknown as typeof Worker;
+    });
+    await page.goto("/");
+    await expect(page.locator(".story")).toHaveAttribute("data-failed", "");
+    await plain();
   });
 
   test("the experience page shows every job open, newest first, with client work inside its job", async ({ page }) => {
@@ -271,7 +432,7 @@ test.describe("pages", () => {
     await page.goto("/projects/skycast");
     await expect(page.locator("main").getByTestId("down-skycast")).toHaveText("Not responding");
     await page.goto("/");
-    await expect(page.locator(".proof")).toContainText("built by me, 13 live right now");
+    await expect(page.locator(".deck-head")).toContainText("built by me, 13 live right now");
   });
 
   test("keeps the saved status, with its date, when a new check isn't possible", async ({ page }) => {
@@ -680,6 +841,12 @@ test.describe("without JavaScript", () => {
     await expect(page.getByRole("navigation", { name: "Pages", exact: true }).getByRole("link", { name: "Contact" })).toBeVisible();
     for (const dead of [".search-btn", ".menu-btn", ".home-stage"]) await expect(page.locator(dead)).toBeHidden();
     for (const part of await page.locator("[data-watch]").all()) await expect(part).toHaveCSS("opacity", "1");
+    // The other projects are a plain grid, each with its name.
+    const cards = page.locator(".deck").getByRole("link");
+    for (const card of await cards.all()) await expect(card).toHaveCSS("opacity", "1");
+    expect((await cards.last().locator(".deck-name").boundingBox())!.width).toBeGreaterThan(100);
+    await expect(page.locator(".deck-foot")).toBeHidden();
+    await expect(page.locator(".closing-words")).toHaveCSS("opacity", "1");
 
     await page.goto("/experience");
     await expect(page.locator(".job:visible")).toHaveCount(5);

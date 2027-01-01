@@ -2,26 +2,39 @@ import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { AreaStage } from "@/components/AreaStage";
+import { Closing } from "@/components/Closing";
+import { CopyEmail } from "@/components/CopyEmail";
 import { HashName } from "@/components/HashName";
 import { JsonLd } from "@/components/JsonLd";
 import { StatusSentence } from "@/components/LiveStatus";
 import { Medals } from "@/components/Medals";
 import { FixPanel, Merged, OpenSourceTitle } from "@/components/OpenSource";
 import { LogoColours, ProjectLogo } from "@/components/ProjectLogo";
-import { ProjectPanel } from "@/components/Projects";
+import { ProjectDeck } from "@/components/ProjectDeck";
 import { ShowTitle, Showcase } from "@/components/Showcase";
+import { Story } from "@/components/Story";
 import { chainData } from "@/data/chain";
 import { contributions, merged } from "@/data/opensource";
+import { projectPath } from "@/data/pages";
 import { profile } from "@/data/profile";
 import { projects, type Project } from "@/data/projects";
-import { screens } from "@/data/screens";
+import { deckScreens, screens } from "@/data/screens";
 import { getCalendar } from "@/lib/calendar";
 import { person } from "@/lib/structured-data";
+import barabarLight from "@/screens/pages/barabar-home-light.webp";
 
-const bySlug = (slug: string) => projects.find((p) => p.slug === slug) as Project;
-/** The home page shows three products. The rest are one click away. */
-const shown = ["barabar", "satscope", "bitebox"].map(bySlug);
-const strip = ["authforge", "zaproom", "skycast", "luckbox", "whisperbox", "hashwire"];
+/** The home page shows three products, one at a time. The rest are one click away. */
+const shown = ["barabar", "satscope", "bitebox"].map((slug) => projects.find((p) => p.slug === slug) as Project);
+const lightScreens: Record<string, string> = { barabar: barabarLight.src };
+const story = shown.map((p) => ({ src: screens[p.slug].src, light: lightScreens[p.slug], glow: p.glow }));
+
+/** The turning row under them has the rest, in the order of its screens. */
+const order = Object.keys(deckScreens);
+const place = (p: Project) => (order.indexOf(p.slug) + order.length + 1) % (order.length + 1);
+const others = projects
+  .filter((p) => !shown.includes(p))
+  .sort((a, b) => place(a) - place(b))
+  .map((p) => ({ name: p.name, line: p.result, href: projectPath(p.slug), glow: p.glow, screen: deckScreens[p.slug] ?? screens[p.slug] }));
 
 const [firstFix, ...otherFixes] = contributions.filter((c) => merged(c).length);
 const pullCount = contributions.flatMap((c) => c.pulls).length;
@@ -63,69 +76,60 @@ export default async function Home() {
       />
       <LogoColours />
 
-      <section className="home-hero wrap" aria-labelledby="name">
-        <HashName name={profile.name} />
-        <div className="home-intro">
-          <div>
-            <p className="hero-role">Full-stack engineer working across AI, blockchain and security.</p>
-            <p className="hero-lede">{profile.lede}</p>
-            <p className="actions">
-              <Link className="btn btn-primary" href="/projects">
-                See my projects
-              </Link>
-              <Link className="btn" href="/contact">
-                Contact me
-              </Link>
-            </p>
+      <Story products={story}>
+        <section className="home-hero wrap" aria-labelledby="name">
+          <HashName name={profile.name} />
+          <div className="home-intro">
+            <div>
+              <p className="hero-role">Full-stack engineer working across AI, blockchain and security.</p>
+              <p className="hero-lede">{profile.lede}</p>
+              <p className="actions">
+                <Link className="btn btn-primary" href="/projects">
+                  See my projects
+                </Link>
+                <Link className="btn" href="/contact">
+                  Contact me
+                </Link>
+              </p>
+            </div>
+            <AreaStage />
           </div>
-          <AreaStage />
-        </div>
-        <ul className="proof">
-          <li>
-            <Link href="/open-source">
-              <b>
-                <ProjectLogo slug="material-ui" /> Material UI and <ProjectLogo slug="ant-design" /> Ant Design
-              </b>
-              <span>have merged my fixes</span>
-            </Link>
-          </li>
-          <li>
-            <Link href="/projects">
-              <b>{projects.length} products</b>
+        </section>
+
+        <section className="tour" data-tour aria-label="Three of my products">
+          <div className="tour-pin">
+            <div className="tour-laptop" data-laptop />
+            {shown.map((p) => (
+              <article className="tour-panel wrap" key={p.slug} data-panel aria-labelledby={`home-${p.slug}`}>
+                <div className="tour-say">
+                  <p>{p.name}</p>
+                  <h2 id={`home-${p.slug}`}>{p.result}</h2>
+                  <Link className="show-go" href={projectPath(p.slug)}>
+                    See how I built it<span className="sr-only">: {p.name}</span>
+                  </Link>
+                </div>
+                <Image className="tour-shot" src={screens[p.slug]} alt={p.lead!.alt} sizes="(max-width: 860px) 100vw, 640px" />
+              </article>
+            ))}
+          </div>
+        </section>
+      </Story>
+
+      <section className="home-part home-more" aria-labelledby="home-more">
+        <Showcase>
+          <div className="deck-head">
+            <ShowTitle id="home-more" text={`And ${others.length} more`} />
+            <p data-watch data-reveal>
+              <Link className="show-go" href="/projects">
+                See all {projects.length} projects
+              </Link>
               <span>
                 <StatusSentence />
               </span>
-            </Link>
-          </li>
-          <li>
-            <Link href="/experience#medals">
-              <b>Gold medal</b>
-              <span>MS in Cyber Security, FAST NUCES</span>
-            </Link>
-          </li>
-        </ul>
-      </section>
-
-      <section className="home-part" aria-labelledby="home-projects">
-        <Showcase className="work">
-          <ShowTitle id="home-projects" text="Products you can open right now" />
-          <div className="work-big work-two">
-            {shown.map((p, i) => (
-              <ProjectPanel key={p.slug} p={p} index={Math.max(0, i - 1)} wide={i === 0} as="h3" />
-            ))}
+            </p>
           </div>
-          <Link className="home-all" href="/projects" data-watch data-reveal>
-            <span>
-              <b>See all {projects.length} projects</b>
-              <span>{projects.length - shown.length} more, each with its own page</span>
-            </span>
-            <span className="home-strip" aria-hidden="true">
-              {strip.map((slug) => (
-                <Image key={slug} src={screens[slug]} alt="" sizes="160px" />
-              ))}
-            </span>
-          </Link>
         </Showcase>
+        <ProjectDeck cards={others} />
       </section>
 
       <section className="home-part" aria-labelledby="opensource-title">
@@ -179,24 +183,28 @@ export default async function Home() {
         </Showcase>
       </section>
 
-      <section className="home-part home-end wrap" aria-labelledby="home-contact">
-        <h2 className="show-title show-title-part" id="home-contact">
-          Get in touch
-        </h2>
-        <a className="contact-mail" href={`mailto:${profile.email}`}>
-          {profile.email}
-        </a>
-        <p className="actions">
-          <a className="btn" href={profile.links.github} target="_blank" rel="noopener me">
-            GitHub
-          </a>
-          <a className="btn" href={profile.links.linkedin} target="_blank" rel="noopener me">
-            LinkedIn
-          </a>
-          <Link className="btn" href="/contact">
-            Send a message
-          </Link>
-        </p>
+      <section className="home-end" aria-labelledby="home-contact">
+        <Closing words="Let’s talk" id="home-contact">
+          <Showcase className="closing-ways">
+            <p data-watch data-reveal>
+              <a className="show-go" href={`mailto:${profile.email}`}>
+                {profile.email}
+              </a>
+              <CopyEmail email={profile.email} className="closing-quiet" />
+            </p>
+            <p data-watch data-reveal style={{ "--n": 1 } as CSSProperties}>
+              <Link className="btn btn-primary" href="/contact">
+                Send me a message
+              </Link>
+              <a className="btn" href={profile.links.github} target="_blank" rel="noopener me">
+                GitHub
+              </a>
+              <a className="btn" href={profile.links.linkedin} target="_blank" rel="noopener me">
+                LinkedIn
+              </a>
+            </p>
+          </Showcase>
+        </Closing>
       </section>
     </main>
   );

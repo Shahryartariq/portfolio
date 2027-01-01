@@ -94,7 +94,9 @@ export const viewport: Viewport = {
 // Without JavaScript: hide the controls that need scripts, so nothing on the page is a dead end.
 const noScriptCss =
   ".contact-form,.search-btn,.icon-btn,.menu-btn,.js-only,.skyline-bar .btn{display:none!important}" +
-  ".top .wrap{height:auto!important;padding-block:.6rem;flex-wrap:wrap}.nav{display:flex!important;position:static!important;flex-flow:row wrap!important;padding:0!important;border:0!important;box-shadow:none!important}.home-stage{display:none!important}";
+  ".top .wrap{height:auto!important;padding-block:.6rem;flex-wrap:wrap}.nav{display:flex!important;position:static!important;flex-flow:row wrap!important;padding:0!important;border:0!important;box-shadow:none!important}.home-stage{display:none!important}" +
+  // The turning row of projects as a plain grid, with each name under its picture.
+  ".deck-stage{perspective:none}.deck-stage ul{grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr));gap:1.5rem;padding-inline:1.25rem}.deck-stage li{grid-area:auto;width:auto;transform:none!important;opacity:1!important;--shade:0!important}.deck-name{position:static;width:auto;height:auto;clip-path:none;display:block;padding:.6rem .9rem}";
 
 // Applies the saved theme before first paint, so there is no flash.
 const themeScript = `try{var t=localStorage.getItem("portfolio:theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}`;

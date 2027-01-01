@@ -1,32 +1,45 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AREA_LABEL, disciplines } from "@/data/disciplines";
-import { Stage3D } from "./Stage3D";
+import { useStory } from "./Story";
+
+/** How long each shape stays, with the change into it. */
+const STAY_MS = 6000;
 
 /**
- * The 3D object on the home page, with a button for each area of work. It shows the four
- * shapes once by itself, and stops for good as soon as someone picks one.
+ * The place of the 3D object beside the introduction, with a button for each area of work.
+ * It goes round the four areas by itself, slowly. It waits while someone holds or points
+ * at the object, and stops for good as soon as they pick an area.
  */
 export function AreaStage() {
-  const [active, setActive] = useState(-1);
+  const send = useStory();
+  const box = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(0);
   const [auto, setAuto] = useState(true);
   const area = disciplines[active];
 
+  useEffect(() => send({ type: "shape", id: area.shape }), [send, area]);
+
   useEffect(() => {
-    if (!auto || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let next = 0;
+    const el = box.current;
+    if (!auto || !el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let inView = true;
+    const io = new IntersectionObserver(([e]) => (inView = e.isIntersecting));
+    io.observe(el);
     const timer = window.setInterval(() => {
-      if (document.hidden) return;
-      setActive(next < disciplines.length ? next : -1);
-      if (next++ === disciplines.length) window.clearInterval(timer);
-    }, 3800);
-    return () => window.clearInterval(timer);
+      if (document.hidden || !inView || el.matches(":hover, [data-dragging]")) return;
+      setActive((i) => (i + 1) % disciplines.length);
+    }, STAY_MS);
+    return () => {
+      window.clearInterval(timer);
+      io.disconnect();
+    };
   }, [auto]);
 
   return (
-    <div className="home-stage">
-      <Stage3D shape={area?.shape ?? "core"} />
+    <div className="home-stage" data-shape={area.shape}>
+      <div className="home-cloud" data-cloud ref={box} />
       <div className="home-areas js-only" role="group" aria-label="My areas of work">
         {disciplines.map((d, i) => (
           <button
@@ -45,7 +58,7 @@ export function AreaStage() {
       </div>
       {/* Read aloud only once the visitor chooses, not while it plays by itself. */}
       <p className="home-say js-only" aria-live={auto ? "off" : "polite"}>
-        {area?.line ?? "Pick an area to see its shape. Drag the points to spin them."}
+        {area.line}
       </p>
     </div>
   );
