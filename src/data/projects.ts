@@ -14,21 +14,17 @@ export type Project = {
   areas: Area[];
   /** What it does for people, as a headline. */
   result: string;
-  /** The app's own colour, for the light around its pictures. */
+  /** The app's own colour, for the light and the colour around its pictures. */
   glow: string;
-  /** The projects with a large panel. The first one gets the widest. */
+  /** The projects with a wide band of their own colour. Its pictures are in `project-scenes.ts`. */
   lead?: {
     short: string;
-    /** What its picture shows. */
+    /** What its picture in `screens.ts` shows. */
     alt: string;
-    /** Which part of the picture to keep when it is cropped sideways. Starts from the left if not set. */
-    focus?: string;
   };
-  /** A few words for the smaller tiles. */
-  line?: string;
 };
 
-/** In the order the page shows them. Each one also needs a picture in `screens.ts`. */
+/** In the order the page shows them. Each one also needs a picture in `screens.ts` and its pictures in `project-scenes.ts`. */
 export const projects: Project[] = [
   {
     slug: "barabar",
@@ -75,7 +71,6 @@ export const projects: Project[] = [
     lead: {
       short: "Passwords, Google and GitHub, two-factor, passkeys, roles and an admin panel, with 65 browser tests.",
       alt: "The Authforge home page: Authentication you can ship on day one",
-      focus: "30%",
     },
   },
   {
@@ -105,7 +100,6 @@ export const projects: Project[] = [
     areas: ["fullstack"],
     result: "Step into a video call without signing up",
     glow: "#ff8a3d",
-    line: "Video rooms and chat with no sign-up",
   },
   {
     slug: "skycast",
@@ -118,7 +112,6 @@ export const projects: Project[] = [
     areas: ["fullstack"],
     result: "Weather for 50 places in Pakistan, on a page the colour of the sky",
     glow: "#4f9be8",
-    line: "Weather for 50 Pakistani cities",
   },
   {
     slug: "hashwire",
@@ -131,7 +124,6 @@ export const projects: Project[] = [
     areas: ["blockchain", "fullstack"],
     result: "Crypto news, sorted by the network it is about",
     glow: "#f5a524",
-    line: "Crypto news from 38 sources",
   },
   {
     slug: "listzero",
@@ -144,20 +136,6 @@ export const projects: Project[] = [
     areas: ["fullstack"],
     result: "A to-do list that understands plain sentences",
     glow: "#f2cc45",
-    line: "A to-do list that reads plain sentences",
-  },
-  {
-    slug: "luckbox",
-    name: "Luckbox",
-    url: "https://luckbox-kappa.vercel.app",
-    repo: "https://github.com/Shahryartariq/luckbox",
-    pitch: "Eight quick browser games, from Blackjack and Sudoku to 2048 and an unbeatable Tic Tac Toe. No sign-up.",
-    detail: "No framework: under 4 KB of gzipped JavaScript per game, with unit-tested game rules.",
-    stack: ["TypeScript", "Vite", "Playwright"],
-    areas: ["fullstack"],
-    result: "Eight quick games, from pure luck to pure logic",
-    glow: "#4a63ff",
-    line: "Eight quick browser games",
   },
   {
     slug: "whisperbox",
@@ -170,7 +148,6 @@ export const projects: Project[] = [
     areas: ["security", "fullstack"],
     result: "Ask anything, and read what people really think",
     glow: "#9a7bff",
-    line: "Anonymous answers to any question",
   },
   {
     slug: "tensorwire",
@@ -183,7 +160,6 @@ export const projects: Project[] = [
     areas: ["ai", "fullstack"],
     result: "Today’s AI news, with each story told once",
     glow: "#f7dc4c",
-    line: "AI news with repeats grouped",
   },
   {
     slug: "tidytext",
@@ -196,7 +172,6 @@ export const projects: Project[] = [
     areas: ["ai", "fullstack"],
     result: "Messy pasted text, clean in seconds",
     glow: "#2dd4bf",
-    line: "Cleans up messy pasted text",
   },
   {
     slug: "playpace",
@@ -209,7 +184,6 @@ export const projects: Project[] = [
     areas: ["fullstack"],
     result: "How long a YouTube playlist really takes",
     glow: "#7c83ff",
-    line: "How long a YouTube playlist takes",
   },
   {
     slug: "plainplay",
@@ -222,7 +196,18 @@ export const projects: Project[] = [
     areas: ["fullstack"],
     result: "YouTube without the rabbit hole",
     glow: "#5fc39a",
-    line: "YouTube with no feed or comments",
+  },
+  {
+    slug: "luckbox",
+    name: "Luckbox",
+    url: "https://luckbox-kappa.vercel.app",
+    repo: "https://github.com/Shahryartariq/luckbox",
+    pitch: "Eight quick browser games, from Blackjack and Sudoku to 2048 and an unbeatable Tic Tac Toe. No sign-up.",
+    detail: "No framework: under 4 KB of gzipped JavaScript per game, with unit-tested game rules.",
+    stack: ["TypeScript", "Vite", "Playwright"],
+    areas: ["fullstack"],
+    result: "Eight quick games, from pure luck to pure logic",
+    glow: "#4a63ff",
   },
 ];
 

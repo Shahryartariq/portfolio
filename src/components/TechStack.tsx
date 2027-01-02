@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { logos, type Logo } from "@/data/logos";
 import { about } from "@/data/profile";
-import { NewTab } from "./Projects";
+import { NewTab } from "./NewTab";
 import { ShowPanel } from "./Showcase";
 
 const CREDITS = "https://github.com/Shahryartariq/portfolio/blob/main/src/logos/README.md";

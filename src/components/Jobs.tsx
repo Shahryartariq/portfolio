@@ -5,7 +5,7 @@ import type { BlockData, Tx } from "@/data/chain";
 import { projects } from "@/data/projects";
 import { screens } from "@/data/screens";
 import { span } from "@/lib/chain-core";
-import { NewTab } from "./Projects";
+import { NewTab } from "./NewTab";
 import { ShowPanel } from "./Showcase";
 
 /** The colour of the light that follows the pointer over each panel. */

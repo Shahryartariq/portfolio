@@ -103,8 +103,8 @@ test.describe("pages", () => {
 
   test("a project opens its own page, which leads on to the next", async ({ page }) => {
     await page.goto("/projects");
-    // The link covers the whole panel, so a click on the picture lands on it.
-    await page.locator("article", { hasText: "Barabar" }).locator("img").click({ force: true });
+    // The link covers the whole band, so a click on the picture lands on it.
+    await page.locator("article", { hasText: "Barabar" }).locator("img:visible").first().click({ force: true });
     await expect(page).toHaveURL(/\/projects\/barabar$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Split bills with friends and see who pays whom");
     const main = page.locator("main");
@@ -585,23 +585,113 @@ test.describe("pages", () => {
     const section = page.locator("main");
     await expect(section.getByRole("heading", { level: 1 })).toHaveText("I shipped 14 products. Every one is live.");
     await expect(section.locator(".show-lead")).toContainText("13 of them have tests and public code");
-    const panels = section.locator("article");
-    await expect(panels.locator(".work-name")).toHaveText([/^Barabar/, /^Satscope/, /^Authforge/, /^Bitebox/]);
+    const bands = section.locator("article");
+    await expect(bands.locator(".work-name")).toHaveText([/^Barabar/, /^Satscope/, /^Authforge/, /^Bitebox/]);
     await expect(section.locator(".work-more li")).toHaveCount(10);
-    await expect(panels.nth(1).locator(".work-name")).toContainText("Blockchain, Security, Full-stack");
-    // Each product has one link to its page and one straight to the live app.
+    await expect(bands.nth(1).locator(".work-name")).toContainText("Blockchain, Security, Full-stack");
+    // Each product is in the row, and has a band or a large picture with a link to its page and to the live app.
+    const rest = section.locator("article, .work-tile");
     for (const p of projects) {
-      await expect(section.locator(`a[href="${projectPath(p.slug)}"]`), p.name).toHaveCount(1);
-      await expect(section.locator(`a[href="${p.url}"]`), p.name).toHaveCount(1);
+      await expect(section.locator(`.row-stage a[href="${projectPath(p.slug)}"]`), p.name).toHaveCount(1);
+      await expect(rest.locator(`a[href="${projectPath(p.slug)}"]`), p.name).toHaveCount(1);
+      await expect(rest.locator(`a[href="${p.url}"]`), p.name).toHaveCount(1);
     }
-    // Every picture loads once it is scrolled to.
-    const pictures = section.locator("img");
-    await expect(pictures).toHaveCount(14);
+    // Every picture loads once it is scrolled to: 14 in the row, 9 in the bands and 20 under them.
+    const pictures = section.locator("img:visible");
+    await expect(pictures).toHaveCount(43);
     for (const picture of await pictures.all()) {
-      await picture.scrollIntoViewIfNeeded();
+      await picture.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
       await expect.poll(() => picture.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth)).toBeGreaterThan(0);
     }
     await expect(section.locator("[data-testid^=down-]")).toHaveCount(0);
+  });
+
+  const rowAt = (page: Page) => page.locator(".row-stage li[data-place=open]");
+
+  test("the row opens the project under the pointer, and a click goes to it", async ({ page, isMobile }) => {
+    await page.goto("/projects");
+    const name = page.locator(".row-name");
+    await expect(name).toHaveText("Barabar");
+    if (isMobile) {
+      // A tap opens a card of the pile, and a second tap goes to its project.
+      await page.getByRole("button", { name: "Next project" }).click();
+      await expect(name).toHaveText(/Satscope|Authforge/); // it may have gone on by itself just before
+      await page.locator(".row-stage").evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+      await page.waitForTimeout(1000);
+      const card = page.locator(".row-stage li").nth(8);
+      const box = (await card.boundingBox())!;
+      await page.touchscreen.tap(box.x + box.width / 2, box.y + 10);
+      await expect(name).toHaveText("Whisperbox");
+      await expect(page).toHaveURL("/projects");
+      await page.waitForTimeout(1000);
+      await rowAt(page).locator("a").tap();
+      await expect(page).toHaveURL("/projects/whisperbox");
+      return;
+    }
+    const stage = (await page.locator(".row-stage").boundingBox())!;
+    const y = stage.y + stage.height / 2;
+    const seen = new Set<string>();
+    for (let x = 100; x < stage.width - 90; x += 40) {
+      await page.mouse.move(x, y);
+      await page.waitForTimeout(60);
+      seen.add((await name.textContent())!);
+    }
+    expect([...seen]).toEqual(projects.map((p) => p.name));
+    // The open card is the one under the pointer, and it stays open.
+    await page.mouse.move(stage.width / 2, y);
+    await page.waitForTimeout(4000);
+    const open = (await name.textContent())!;
+    const under = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest("a")?.getAttribute("aria-label"), [stage.width / 2, y]);
+    expect(under).toContain(open);
+    await page.mouse.click(stage.width / 2, y);
+    await expect(page).toHaveURL(projectPath(projects.find((p) => p.name === open)!.slug));
+  });
+
+  test("the row shows one area, and goes on by itself until someone takes over", async ({ page, isMobile }) => {
+    await page.goto("/projects");
+    const name = page.locator(".row-name");
+    await page.locator(".row-stage").scrollIntoViewIfNeeded();
+    await expect(name).toHaveText("Satscope", { timeout: 9000 });
+    const cards = page.locator(".row-stage li:visible");
+    for (const [area, names] of [
+      ["AI", ["Bitebox", "Tensorwire", "TidyText"]],
+      ["Blockchain", ["Satscope", "Hashwire"]],
+      ["Security", ["Satscope", "Authforge", "Whisperbox"]],
+    ] as const) {
+      await page.getByRole("button", { name: `${area} ${names.length}`, exact: true }).click();
+      await expect(cards).toHaveCount(names.length);
+      for (const n of names) {
+        await expect(name).toHaveText(n);
+        await page.getByRole("button", { name: "Next project" }).click();
+      }
+      await expect(name).toHaveText(names[0]); // it starts again after the last one
+    }
+    await page.waitForTimeout(3500);
+    await expect(name).toHaveText("Satscope");
+    if (isMobile) return; // phones have no Tab key
+    await page.getByRole("button", { name: "All 14", exact: true }).click();
+    await expect(cards).toHaveCount(projects.length);
+    await page.locator(".row-stage a").nth(4).focus();
+    await page.keyboard.press("Tab");
+    await expect(page.locator(".row-stage a").nth(5)).toBeFocused();
+    await expect(name).toHaveText(projects[5].name);
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(projectPath(projects[5].slug));
+  });
+
+  test("the pictures stand up as you scroll to them, and stay still with less motion", async ({ page }) => {
+    await page.goto("/projects");
+    const band = page.locator(".band-satscope");
+    const t = () => band.evaluate((el) => getComputedStyle(el).getPropertyValue("--t"));
+    await expect.poll(async () => Number(await t())).toBe(1);
+    await band.locator(".set").evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    await expect.poll(async () => Number(await t())).toBeLessThan(0.02);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/projects");
+    await page.waitForTimeout(3500);
+    await expect(page.locator(".row-name")).toHaveText("Barabar");
+    for (const scene of await page.locator("[data-scene]").all())
+      expect(await scene.evaluate((el) => Number(getComputedStyle(el).getPropertyValue("--t")))).toBe(0);
   });
 
   test("open source leads with the merged work and keeps what is in review apart", async ({ page }) => {
@@ -857,6 +947,12 @@ test.describe("without JavaScript", () => {
     await expect(page.getByRole("button", { name: "Copy email" })).toBeHidden();
     await expect(page.getByRole("link", { name: "shahryartariq57@gmail.com" })).toBeVisible();
 
+    await page.goto("/projects");
+    await expect(page.locator(".row-stage a:visible")).toHaveCount(projects.length);
+    for (const dead of [".row-areas", ".row-arrows"]) await expect(page.locator(dead)).toBeHidden();
+    for (const scene of await page.locator("[data-scene]").all())
+      expect(await scene.evaluate((el) => Number(getComputedStyle(el).getPropertyValue("--t")))).toBe(0);
+
     await page.goto("/projects/barabar");
     await expect(page.locator(".split-seg")).toBeHidden();
     await expect(page.locator(".split-bars")).toContainText("Rs 1,955");
@@ -893,6 +989,13 @@ test("prints with dark text, every job and no interactive leftovers", async ({ p
 
   await page.goto("/contact");
   await expect(page.locator(".contact-form")).toBeHidden();
+
+  // The projects page prints each project once, with one picture on white.
+  await page.goto("/projects");
+  await expect(page.locator(".row")).toBeHidden();
+  await expect(page.locator("main img:visible")).toHaveCount(projects.length);
+  await expect(page.locator(".band").first()).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(page.locator(".set-screen").first()).toHaveCSS("transform", "none");
 
   // White paper gets the light screens, and every part of the page.
   await page.goto("/projects/barabar");

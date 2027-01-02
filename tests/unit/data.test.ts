@@ -12,6 +12,7 @@ import { projects, publicCode } from "@/data/projects";
 import { alphaOf, tourRows } from "@/data/pull-demos";
 import { screens } from "@/data/screens";
 import { oldSections, pages, projectPath } from "@/data/pages";
+import { scenes } from "@/data/project-scenes";
 import { projectPages } from "@/data/project-pages";
 import { bill } from "@/components/BillSplit";
 import { paletteItems } from "@/lib/palette";
@@ -32,10 +33,13 @@ describe("content", () => {
     expect(publicCode).toHaveLength(projects.length - 1);
   });
 
-  it("has a picture of every project, and words for its panel or its tile", () => {
+  it("has a picture of every project, and its pictures for the projects page", () => {
     expect(Object.keys(screens).sort()).toEqual(projects.map((p) => p.slug).sort());
+    expect(Object.keys(scenes).sort()).toEqual(projects.map((p) => p.slug).sort());
+    for (const s of Object.values(scenes)) expect(s.phones?.length || s.card).toBeTruthy();
     expect(projects.filter((p) => p.lead).map((p) => p.slug)).toEqual(["barabar", "satscope", "authforge", "bitebox"]);
-    for (const p of projects) expect(Boolean(p.line), p.name).toBe(!p.lead);
+    // The projects page has no Full-stack button, because it would show them all.
+    expect(projects.filter((p) => !p.areas.includes("fullstack"))).toEqual([]);
   });
 
   it("has a logo for every tool, except the ones shown by name on purpose", () => {
