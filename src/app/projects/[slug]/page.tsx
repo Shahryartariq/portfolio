@@ -5,9 +5,10 @@ import type { CSSProperties } from "react";
 import { BillSplit } from "@/components/BillSplit";
 import { JsonLd } from "@/components/JsonLd";
 import { DownNote } from "@/components/LiveStatus";
-import { NewTab } from "@/components/Projects";
+import { NewTab } from "@/components/NewTab";
+import { Screen } from "@/components/Screen";
 import { Showcase, Words } from "@/components/Showcase";
-import { projectPages, type Picture, type Section } from "@/data/project-pages";
+import { projectPages, type Section } from "@/data/project-pages";
 import { projectPath } from "@/data/pages";
 import { projects } from "@/data/projects";
 import { screens } from "@/data/screens";
@@ -27,21 +28,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const p = projects.find((x) => x.slug === slug)!;
   return pageMetadata({ path: projectPath(slug), title: p.name, description: p.pitch });
-}
-
-/** A screen of the app, in the theme of the page when the app has both. */
-function Screen({ picture, sizes, first = false }: { picture: Picture; sizes: string; first?: boolean }) {
-  const { src, light, alt } = picture;
-  // The hidden one of the two is never downloaded, because it loads only when it is shown.
-  if (light) {
-    return (
-      <>
-        <Image className="only-dark" src={src} alt={alt} sizes={sizes} fetchPriority={first ? "high" : undefined} />
-        <Image className="only-light" src={light} alt={alt} sizes={sizes} fetchPriority={first ? "high" : undefined} />
-      </>
-    );
-  }
-  return <Image src={src} alt={alt} sizes={sizes} loading={first ? "eager" : "lazy"} fetchPriority={first ? "high" : undefined} />;
 }
 
 const HALF = "(max-width: 860px) 100vw, 640px";

@@ -1486,12 +1486,12 @@ button.show-go {
   color: var(--dim);
 }
 
-/* ───────── Projects: real screens, the leading ones large ───────── */
+/* ───────── Projects: their names beside one screen, then wide bands, then large pictures ───────── */
 .work .status-line {
   flex-direction: column;
   align-items: flex-end;
   gap: 0.45rem;
-  margin: 0;
+  margin: 0 0 0.4rem;
   font-size: 0.9375rem;
 }
 
@@ -1513,26 +1513,25 @@ button.show-go {
   color: var(--ok);
 }
 
-.work-big {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.25rem;
-  margin-top: clamp(2.5rem, 5vw, 4rem);
+.work {
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-/* The words and the picture line up across the three, however long each text is. */
-.work-panel {
-  display: grid;
-  grid-row: span 2;
-  grid-template-rows: subgrid;
-  gap: 0;
+.page:has(> .work) {
+  padding-block: clamp(1.75rem, 4vh, 2.75rem) 0;
 }
 
-.work-wide {
-  grid-column: 1 / -1;
-  grid-row: auto;
-  grid-template-rows: none;
-  grid-template-columns: minmax(0, 0.74fr) minmax(0, 1fr);
+.work-intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem 3rem;
+}
+
+.work-intro .show-title {
+  max-width: 13em;
+  font-size: clamp(2.3rem, 5vw, 4.1rem);
 }
 
 .work-name {
@@ -1540,154 +1539,712 @@ button.show-go {
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0.1rem 0.8rem;
-  font-size: 1.125rem;
-  font-weight: 680;
+  font-size: 1.15rem;
+  font-weight: 690;
 }
 
 .work-name span {
   font-size: 1rem;
-  font-weight: 480;
-  color: var(--dim);
-}
-
-.work .show-result {
-  margin-top: 1rem;
-  font-size: clamp(1.5rem, 2.1vw, 1.7rem);
+  font-weight: 460;
 }
 
 .work-links {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.6rem 1.4rem;
-  margin-top: 1.15rem;
+  gap: 0.6rem 1.5rem;
 }
 
-.work-shot {
-  height: 19rem;
-  margin: 1.75rem 0 0 var(--pad);
+/* ── All projects: their names beside one steady screen (ProjectPicker.tsx) ── */
+.pick {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) min(68%, max(40rem, (100svh - 27.5rem) * 1.66));
+  gap: 1.5rem clamp(1.5rem, 4vw, 3.5rem);
+  padding-block: clamp(1.25rem, 3vh, 2rem) clamp(2.5rem, 6vh, 4.5rem);
+  transition: --glow 0.8s;
+}
+
+@media (max-width: 1100px) {
+  .pick {
+    grid-template-columns: minmax(0, 1fr) 62%;
+    column-gap: 1.5rem;
+  }
+}
+
+/* A soft light in the colour of the project on show. */
+.pick::before {
+  content: "";
+  position: absolute;
+  inset: 0 calc(50% - 50vw);
+  z-index: -1;
+  background: radial-gradient(50% 55% at 66% 52%, color-mix(in srgb, var(--glow) 24%, transparent), transparent);
+}
+
+.pick-areas {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.pick-areas button {
+  min-height: 2.75rem;
+  padding: 0 1.1rem;
+  border: 1px solid color-mix(in srgb, var(--ink) 28%, transparent);
+  border-radius: 99px;
+  background: none;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.25s,
+    color 0.25s;
+}
+
+.pick-areas button span {
+  margin-left: 0.2rem;
+  font-weight: 480;
+}
+
+.pick-areas button[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--night);
+}
+
+.pick-names {
+  display: flex;
+  flex-direction: column;
+  margin-left: -0.9rem;
+}
+
+.pick-names li {
+  flex: 1 1 0;
+  display: grid;
+  min-height: 2.1rem;
+  max-height: 3rem;
+}
+
+.pick-names a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.2rem 1rem;
+  padding-inline: 0.9rem;
+  border-radius: 10px;
+  color: var(--dim);
+  text-decoration: none;
+  transition:
+    background 0.35s,
+    color 0.35s;
+}
+
+.pick-names b {
+  font-size: 1.3rem;
+  font-weight: 700;
+  font-stretch: 108%;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.pick-names span {
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+
+.pick-names:not([data-few]) span {
+  white-space: nowrap;
+}
+
+.pick-names a[data-open] {
+  background: color-mix(in srgb, var(--glow) 18%, transparent);
+  color: var(--ink);
+}
+
+.pick-names[data-few] {
+  gap: 0.5rem;
+}
+
+.pick-names[data-few] li {
+  flex: none;
+  max-height: none;
+}
+
+.pick-names[data-few] a {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding-block: 0.9rem;
+}
+
+.pick-names[data-few] b {
+  font-size: 1.6rem;
+}
+
+.pick-names[data-few] span {
+  font-size: 1.0625rem;
+}
+
+.pick-screen {
+  display: grid;
   overflow: hidden;
-  border-radius: 12px 0 0 0;
-  box-shadow: var(--edge), var(--lift);
+  border-radius: 14px;
+  aspect-ratio: 1.66;
+  background: var(--deck);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--ink) 16%, transparent),
+    0 40px 80px -30px rgb(2 8 18 / 0.6);
 }
 
-.work-shot img {
-  display: block;
+/* The new screen fades in over the old one, which stays until it is covered. */
+.pick-screen > span {
+  grid-area: 1 / 1;
+  opacity: 0;
+  transition: opacity 0s 0.5s;
+}
+
+.pick-screen > span[data-open] {
+  z-index: 1;
+  opacity: 1;
+  transition: opacity 0.5s ease;
+}
+
+.pick-screen img {
   width: 100%;
-  height: 100%;
+  height: auto;
+}
+
+.pick-screen img:not(.only-light, .only-dark) {
+  display: block;
+}
+
+.pick-say {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem 2rem;
+  min-height: 3.4rem;
+  margin-top: 1.1rem;
+}
+
+.pick-say b {
+  margin-right: 0.5rem;
+  font-weight: 700;
+}
+
+.pick-say p:first-child {
+  flex: 1 1 20rem;
+  font-size: 1.1rem;
+  line-height: 1.45;
+}
+
+.pick-say p:first-child span {
+  color: var(--dim);
+}
+
+/* ── The leading projects, on bands of their own colour. --t is set by Scenes.tsx ── */
+.bands {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* The same lightness and strength of colour for every project, whatever its own colour is. */
+.band,
+.work-tile {
+  --t: 0;
+  --band: color-mix(in srgb, var(--glow) var(--band-mix), var(--band-base));
+}
+
+.work {
+  --band-l: 0.315;
+  --band-c: 0.078;
+  --band-mix: 24%;
+  --band-base: #07131f;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) .work {
+    --band-l: 0.875;
+    --band-c: 0.085;
+    --band-mix: 42%;
+    --band-base: #ffffff;
+  }
+}
+
+:root[data-theme="light"] .work {
+  --band-l: 0.875;
+  --band-c: 0.085;
+  --band-mix: 42%;
+  --band-base: #ffffff;
+}
+
+@supports (color: oklch(from red l c h)) {
+  .band,
+  .work-tile {
+    --band: oklch(from var(--glow) var(--band-l) var(--band-c) h);
+  }
+
+  /* Its own orange is the same as Satscope's, right above it. */
+  .band-bitebox {
+    --band: oklch(from #ff4a3a var(--band-l) var(--band-c) h);
+  }
+}
+
+.band {
+  position: relative;
+  grid-column: 1 / -1;
+  overflow: clip;
+  background: var(--band);
+}
+
+.band-authforge,
+.band-bitebox {
+  grid-column: auto;
+}
+
+.band .work-name span,
+.band-short {
+  color: color-mix(in srgb, var(--ink) 80%, var(--band));
+}
+
+.band h2 {
+  margin-top: 0.9rem;
+  font-size: clamp(1.9rem, 2.9vw, 2.6rem);
+  font-weight: 750;
+  font-stretch: 112%;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.band-short {
+  max-width: 34rem;
+  margin-top: 1.1rem;
+  font-size: 1.15rem;
+}
+
+.band .work-links {
+  margin-top: 1.6rem;
+}
+
+.band .show-go {
+  text-decoration-color: color-mix(in srgb, currentcolor 45%, transparent);
+}
+
+.band-go {
+  display: inline-flex;
+  align-items: center;
+  min-height: 3rem;
+  padding: 0 1.4rem;
+  border-radius: 99px;
+  background: var(--ink);
+  color: var(--night);
+  font-weight: 650;
+  text-decoration: none;
+  transition: background 0.2s;
+}
+
+.band:hover .band-go {
+  background: color-mix(in srgb, var(--ink) 86%, var(--glow));
+}
+
+/* The link covers the whole band, which has square corners. */
+.band .work-cover:focus-visible::after {
+  outline: 3px solid var(--accent);
+  outline-offset: -6px;
+}
+
+.set {
+  position: relative;
+  perspective: 1500px;
+}
+
+.set-screen {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.14),
+    0 50px 90px -30px rgb(0 0 0 / 0.65);
+  transform: rotateX(calc(var(--t) * 26deg)) rotateY(calc(var(--turn, 0deg) * (1 + var(--t)))) translateY(calc(var(--t) * 3rem));
+  transform-origin: 50% 100%;
+}
+
+.set img {
+  width: 100%;
+  height: auto;
+}
+
+.set img:not(.only-light, .only-dark) {
+  display: block;
+}
+
+.set-phone {
+  position: absolute;
+  width: var(--phone);
+  padding: 0.45rem;
+  border-radius: 2rem;
+  background: #05090f;
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.22),
+    0 40px 70px -18px rgb(0 0 0 / 0.75);
+}
+
+.set-phone img {
+  border-radius: 1.6rem;
+  aspect-ratio: 0.49;
   object-fit: cover;
-  /* Slightly large, so that it can lean with the pointer and never show an edge. */
-  transform: scale(1.04) translate(calc(var(--px, 0) * -8px), calc(var(--py, 0) * -6px));
-  transition: transform 0.5s var(--ease);
+  object-position: 0 0;
 }
 
-.work-wide .show-say {
-  align-self: center;
-  padding-block: var(--pad);
+.set-card {
+  position: absolute;
+  overflow: hidden;
+  border-radius: 14px;
+  box-shadow: 0 30px 60px -12px rgb(0 0 0 / 0.7);
 }
 
-.work-wide .show-result {
-  font-size: clamp(1.7rem, 3.2vw, 2.6rem);
+.band-barabar .band-in {
+  width: var(--page);
+  margin-inline: auto;
+  padding-top: clamp(3.5rem, 8vw, 6.5rem);
 }
 
-.work-wide .work-shot {
-  height: 27rem;
-  margin-left: 0;
+.band-barabar .band-say {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  column-gap: 4rem;
+}
+
+.band-barabar .work-name {
+  grid-column: 1 / -1;
+}
+
+.band-barabar h2 {
+  grid-row: 2 / 4;
+  font-size: clamp(2.2rem, 5vw, 4.2rem);
+}
+
+.band-barabar .band-short {
+  align-self: end;
+}
+
+.band-barabar .set {
+  width: 74%;
+  height: clamp(20rem, 46vw, 39rem);
+  margin: clamp(2.5rem, 5vw, 4.5rem) auto 0;
+}
+
+.band-barabar .set-phone {
+  --phone: clamp(9rem, 18vw, 15rem);
+  top: 22%;
+  left: -26%;
+  transform: translate3d(calc(var(--t) * -9rem), calc(var(--t) * 12rem), 60px) rotateY(24deg) rotateZ(calc(var(--t) * -10deg));
+}
+
+.band-barabar .set-phone + .set-phone {
+  right: -26%;
+  left: auto;
+  transform: translate3d(calc(var(--t) * 9rem), calc(var(--t) * 17rem), 60px) rotateY(-24deg) rotateZ(calc(var(--t) * 10deg));
+}
+
+.band-satscope .band-in {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: clamp(2rem, 6vw, 5.5rem);
+  align-items: center;
+  width: var(--page);
+  margin-inline: auto;
+  padding-block: clamp(4rem, 9vw, 7.5rem);
+}
+
+.band-satscope h2 {
+  font-size: clamp(2rem, 3.5vw, 2.9rem);
+}
+
+.band-satscope .set {
+  --turn: 16deg;
+  order: -1;
+  margin-left: calc(-1 * max(1.25rem, (100vw - 1180px) / 2 + 4rem));
+  padding-bottom: 3rem;
+}
+
+.band-satscope .set-screen {
+  transform-origin: 0 50%;
+}
+
+.band-satscope .set-phone {
+  --phone: clamp(8.5rem, 15vw, 12.5rem);
+  right: -2rem;
+  bottom: -1.5rem;
+  transform: translate3d(calc(var(--t) * 5rem), calc(var(--t) * 11rem), 80px) rotateY(-16deg);
+}
+
+.band-authforge,
+.band-bitebox {
+  --out: max(1.25rem, (100vw - 1180px) / 2);
+  --in: clamp(1.25rem, 4vw, 4rem);
+  padding-top: clamp(3.5rem, 6vw, 5.5rem);
+}
+
+.band-authforge .band-say {
+  padding-inline: var(--out) var(--in);
+}
+
+.band-bitebox .band-say {
+  padding-inline: var(--in) var(--out);
+}
+
+.band-authforge .set,
+.band-bitebox .set {
+  height: clamp(20rem, 33vw, 29rem);
+  margin-top: 3rem;
+}
+
+.band-authforge .set {
+  --turn: 12deg;
+}
+
+.band-authforge .set-screen {
+  width: 88%;
+  margin-left: -4%;
+  transform-origin: 0 100%;
+}
+
+.band-authforge .set-phone {
+  --phone: clamp(9rem, 15vw, 13rem);
+  top: 16%;
+  right: 8%;
+  transform: translate3d(0, calc(var(--t) * 14rem), 80px) rotateY(-14deg);
+}
+
+.band-bitebox .set {
+  --turn: -12deg;
+}
+
+.band-bitebox .set-screen {
+  width: 96%;
+  margin-left: 12%;
+  transform-origin: 100% 100%;
+}
+
+.band-bitebox .set-card {
+  bottom: 9%;
+  left: 5%;
+  width: clamp(13rem, 23vw, 20rem);
+  transform: translate3d(calc(var(--t) * -7rem), calc(var(--t) * 9rem), 80px) rotateY(12deg);
+}
+
+/* ── The rest, as large pictures ── */
+.work-rest {
+  padding-block: clamp(4rem, 9vw, 7.5rem);
+}
+
+.work-rest .show-lead {
+  margin-top: 0;
+}
+
+.work-rest .show-lead p {
+  max-width: 27rem;
 }
 
 .work-more {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 2rem 1.25rem;
-  margin-top: clamp(2.75rem, 5vw, 4rem);
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: clamp(2.5rem, 5vw, 4.5rem) clamp(1.25rem, 2.5vw, 2rem);
+  margin-top: clamp(2rem, 4vw, 3.5rem);
 }
 
 .work-tile {
   position: relative;
+  grid-column: span 5;
 }
 
-.work-pic {
-  display: block;
+/* A wide one and a narrow one, changing sides from one line to the next. */
+.work-tile:nth-child(4n + 1),
+.work-tile:nth-child(4n) {
+  grid-column: span 7;
+}
+
+.work-tile .set {
   overflow: hidden;
-  aspect-ratio: 8 / 5;
-  border-radius: 10px;
-  box-shadow: var(--edge);
-  transition:
-    transform 0.45s var(--ease),
-    box-shadow 0.35s;
+  height: clamp(17rem, 31vw, 25.5rem);
+  border-radius: 18px;
+  background: var(--band);
+  perspective: 1100px;
 }
 
-.work-pic img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 0.7s var(--ease);
+.work-tile .set-screen {
+  position: absolute;
+  top: 12%;
+  left: 9%;
+  width: max(91%, 36rem);
+  border-radius: 12px 0 0;
+  transform: translateY(calc(var(--t) * 4rem)) rotateX(calc(var(--t) * 18deg + var(--my, 0) * -5deg)) rotateY(calc(var(--mx, 0) * 7deg - 5deg));
+  transition: transform 0.35s ease-out;
 }
 
-.work-tile:hover .work-pic {
-  transform: translateY(-4px);
-  box-shadow: var(--edge), var(--lift);
+.work-tile .set-phone {
+  --phone: clamp(7.5rem, 11.5vw, 9.75rem);
+  top: 30%;
+  right: 6%;
+  border-radius: 1.6rem;
+  transform: translate3d(calc(var(--mx, 0) * -14px), calc(var(--t) * 13rem + var(--my, 0) * -10px), 60px) rotateY(calc(var(--mx, 0) * 8deg - 12deg));
+  transition: transform 0.45s ease-out;
 }
 
-.work-tile:hover img {
-  transform: scale(1.05);
+.work-tile .set-phone img {
+  border-radius: 1.25rem;
 }
 
-.work-tile h2 {
-  margin-top: 0.85rem;
-  font-size: 1.0625rem;
-  font-weight: 680;
+.work-tile .set-card {
+  right: 5%;
+  bottom: 9%;
+  width: 46%;
+  border-radius: 12px;
+  transform: translate3d(calc(var(--mx, 0) * -14px), calc(var(--t) * 11rem + var(--my, 0) * -10px), 60px) rotateY(-10deg);
+  transition: transform 0.45s ease-out;
 }
 
-.work-line {
-  display: block;
-  font-size: 0.9375rem;
-  line-height: 1.4;
+.work-tile h3 {
+  margin-top: 1.15rem;
+  font-size: 1.5rem;
+  font-weight: 730;
+  font-stretch: 108%;
+  line-height: 1.3;
+  letter-spacing: -0.025em;
+}
+
+.work-tile h3 + p {
+  max-width: 32rem;
   color: var(--dim);
-  text-wrap: pretty;
 }
 
-@media (max-width: 960px) {
+@media (max-width: 900px) {
   .work .status-line {
-    align-items: flex-start;
+    flex-direction: row;
+    align-items: center;
   }
 
-  .work-big,
-  .work-wide {
+  .pick {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+
+  .pick-show {
+    grid-row: 2;
+  }
+
+  .pick-names,
+  .pick-names[data-few] {
+    flex-flow: row wrap;
+    gap: 0.5rem;
+    margin: 0;
+  }
+
+  .pick-names li,
+  .pick-names[data-few] li {
+    flex: none;
+    max-height: none;
+  }
+
+  .pick-names a,
+  .pick-names[data-few] a {
+    min-height: 2.75rem;
+    padding: 0 0.9rem;
+    border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+  }
+
+  .pick-names b,
+  .pick-names[data-few] b {
+    font-size: 1.0625rem;
+    font-weight: 640;
+  }
+
+  /* The screen above already says what the chosen one does. */
+  .pick-names a span {
+    display: none;
+  }
+
+  .bands {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .work-panel {
-    display: flex;
-    grid-row: auto;
+  .band-barabar .band-say {
+    display: block;
   }
 
-  .work-wide .show-say {
-    align-self: auto;
-    padding-bottom: 0;
+  .band-barabar .set {
+    width: 84%;
   }
 
-  .work-shot,
-  .work-wide .work-shot {
-    height: auto;
-    aspect-ratio: 16 / 9;
-    margin: 1.5rem 0 0 var(--pad);
+  .band-satscope .band-in {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3rem;
   }
 
-  .work-more {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .band-satscope .set {
+    order: 0;
+    margin: 0 2rem 0 -2.5rem;
+  }
+
+  .band-authforge .band-say,
+  .band-bitebox .band-say {
+    padding-inline: 1.25rem;
+  }
+
+  .band-authforge .set,
+  .band-bitebox .set {
+    height: clamp(17rem, 62vw, 32rem);
+  }
+
+  .work-tile.work-tile {
+    grid-column: 1 / -1;
+  }
+
+  .work-tile .set {
+    height: clamp(16rem, 58vw, 26rem);
   }
 }
 
-@media (max-width: 600px) {
-  .work-shot,
-  .work-wide .work-shot {
-    aspect-ratio: 4 / 3;
+@media (max-width: 700px) {
+  .pick-areas {
+    gap: 0.3rem;
   }
 
-  .work-more {
-    gap: 1.6rem 1rem;
+  .pick-areas button {
+    padding-inline: 0.68rem;
+    font-size: 0.9rem;
+  }
+
+  .band-barabar .set {
+    height: 82vw;
+  }
+
+  .band-barabar .set-phone {
+    --phone: 34vw;
+    top: 34%;
+    left: -9%;
+  }
+
+  .band-barabar .set-phone + .set-phone {
+    right: -9%;
+  }
+
+  .set-phone.set-phone {
+    padding: 0.3rem;
+    border-radius: 1.4rem;
+  }
+
+  .set-phone.set-phone img {
+    border-radius: 1.15rem;
+  }
+
+  .work-tile .set-screen {
+    width: 30rem;
   }
 }
 
@@ -2627,24 +3184,24 @@ body:has(.closing) .foot {
     0 26px 60px rgb(0 0 0 / 0.42);
 }
 
-.project .only-light {
+:is(.project, .work) .only-light {
   display: none;
 }
 
 @media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) .project .only-light {
+  :root:not([data-theme="dark"]) :is(.project, .work) .only-light {
     display: block;
   }
-  :root:not([data-theme="dark"]) .project .only-dark {
+  :root:not([data-theme="dark"]) :is(.project, .work) .only-dark {
     display: none;
   }
 }
 
-:root[data-theme="light"] .project .only-light {
+:root[data-theme="light"] :is(.project, .work) .only-light {
   display: block;
 }
 
-:root[data-theme="light"] .project .only-dark {
+:root[data-theme="light"] :is(.project, .work) .only-dark {
   display: none;
 }
 
@@ -3849,6 +4406,7 @@ section[tabindex="-1"]:focus {
   .home-stage,
   .home-strip,
   .deck,
+  .pick,
   .closing canvas,
   .project-next,
   .skyline-stage,
@@ -3897,11 +4455,11 @@ section[tabindex="-1"]:focus {
   }
 
   /* Paper is always light, so it gets the light screens and no shadows. */
-  .project .only-light {
+  :is(.project, .work) .only-light {
     display: block !important;
   }
 
-  .project .only-dark {
+  :is(.project, .work) .only-dark {
     display: none !important;
   }
 
@@ -3918,6 +4476,41 @@ section[tabindex="-1"]:focus {
     box-shadow: 0 0 0 1px var(--rule);
   }
 
+  /* The bands are white on paper, with one plain picture each. */
+  .band.band,
+  .work-tile.work-tile {
+    --t: 0;
+    --band: #ffffff;
+  }
+
+  .work .set.set {
+    width: 100%;
+    height: auto;
+    margin: 1rem 0 0;
+    padding: 0;
+    perspective: none;
+  }
+
+  .work .set-screen.set-screen {
+    position: static;
+    width: 100%;
+    margin: 0;
+    border-radius: 8px;
+    box-shadow: 0 0 0 1px var(--rule);
+    transform: none;
+  }
+
+  .work .set-phone,
+  .work .set-card {
+    display: none;
+  }
+
+  .work .band .band-go {
+    padding: 0;
+    background: none;
+    color: var(--ink);
+  }
+
   .home-part,
   .page-part,
   .project-part {
@@ -3928,7 +4521,8 @@ section[tabindex="-1"]:focus {
   .points li,
   .pairs div,
   .medal,
-  .work-more li,
+  .work-tile,
+  .band,
   .show-panel,
   .oss-small,
   .area {
