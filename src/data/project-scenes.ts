@@ -27,15 +27,15 @@ import zaproomPhone from "@/screens/pages/zaproom-phone.webp";
 /** What stands in a project's picture on the projects page: a large screen, with phones or a card in front. */
 export type Scene = { screen: Picture; phones?: Picture[]; card?: Picture };
 
-/** The screen of a project in the 3D row, in the theme of the page when the app has both. */
-export const rowScreen = (slug: string): Picture => ({
+/** The screen of a project on its own, in the theme of the page when the app has both. */
+export const mainScreen = (slug: string): Picture => ({
   src: deckScreens[slug] ?? screens[slug],
   light: slug === "barabar" ? barabarHomeLight : undefined,
   alt: "",
 });
 
 /** A tile's pictures sit beside its name and say nothing more, so they have no text of their own. */
-const tile = (slug: string, front: Omit<Scene, "screen">): Scene => ({ screen: rowScreen(slug), ...front });
+const tile = (slug: string, front: Omit<Scene, "screen">): Scene => ({ screen: mainScreen(slug), ...front });
 
 /** The pictures of every project on the projects page, by its slug. */
 export const scenes: Record<string, Scene> = {

@@ -16,7 +16,7 @@ const look = (p: Pose): CSSProperties => ({
   zIndex: p.order,
 });
 
-export const Arrow = ({ back }: { back?: boolean }) => (
+const Arrow = ({ back }: { back?: boolean }) => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <path d={back ? "M19 12H5m6-6-6 6 6 6" : "M5 12h14m-6-6 6 6-6 6"} />
   </svg>

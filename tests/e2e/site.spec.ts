@@ -589,14 +589,14 @@ test.describe("pages", () => {
     await expect(bands.locator(".work-name")).toHaveText([/^Barabar/, /^Satscope/, /^Authforge/, /^Bitebox/]);
     await expect(section.locator(".work-more li")).toHaveCount(10);
     await expect(bands.nth(1).locator(".work-name")).toContainText("Blockchain, Security, Full-stack");
-    // Each product is in the row, and has a band or a large picture with a link to its page and to the live app.
+    // Each product is in the list, and has a band or a large picture with a link to its page and to the live app.
     const rest = section.locator("article, .work-tile");
     for (const p of projects) {
-      await expect(section.locator(`.row-stage a[href="${projectPath(p.slug)}"]`), p.name).toHaveCount(1);
+      await expect(section.locator(`.pick-names a[href="${projectPath(p.slug)}"]`), p.name).toHaveCount(1);
       await expect(rest.locator(`a[href="${projectPath(p.slug)}"]`), p.name).toHaveCount(1);
       await expect(rest.locator(`a[href="${p.url}"]`), p.name).toHaveCount(1);
     }
-    // Every picture loads once it is scrolled to: 14 in the row, 9 in the bands and 20 under them.
+    // Every picture loads once it is scrolled to: 14 on the large screen, 9 in the bands and 20 under them.
     const pictures = section.locator("img:visible");
     await expect(pictures).toHaveCount(43);
     for (const picture of await pictures.all()) {
@@ -606,77 +606,58 @@ test.describe("pages", () => {
     await expect(section.locator("[data-testid^=down-]")).toHaveCount(0);
   });
 
-  const rowAt = (page: Page) => page.locator(".row-stage li[data-place=open]");
-
-  test("the row opens the project under the pointer, and a click goes to it", async ({ page, isMobile }) => {
-    await page.goto("/projects");
-    const name = page.locator(".row-name");
-    await expect(name).toHaveText("Barabar");
-    if (isMobile) {
-      // A tap opens a card of the pile, and a second tap goes to its project.
-      await page.getByRole("button", { name: "Next project" }).click();
-      await expect(name).toHaveText(/Satscope|Authforge/); // it may have gone on by itself just before
-      await page.locator(".row-stage").evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
-      await page.waitForTimeout(1000);
-      const card = page.locator(".row-stage li").nth(8);
-      const box = (await card.boundingBox())!;
-      await page.touchscreen.tap(box.x + box.width / 2, box.y + 10);
-      await expect(name).toHaveText("Whisperbox");
-      await expect(page).toHaveURL("/projects");
-      await page.waitForTimeout(1000);
-      await rowAt(page).locator("a").tap();
-      await expect(page).toHaveURL("/projects/whisperbox");
-      return;
-    }
-    const stage = (await page.locator(".row-stage").boundingBox())!;
-    const y = stage.y + stage.height / 2;
-    const seen = new Set<string>();
-    for (let x = 100; x < stage.width - 90; x += 40) {
-      await page.mouse.move(x, y);
-      await page.waitForTimeout(60);
-      seen.add((await name.textContent())!);
-    }
-    expect([...seen]).toEqual(projects.map((p) => p.name));
-    // The open card is the one under the pointer, and it stays open.
-    await page.mouse.move(stage.width / 2, y);
-    await page.waitForTimeout(4000);
-    const open = (await name.textContent())!;
-    const under = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest("a")?.getAttribute("aria-label"), [stage.width / 2, y]);
-    expect(under).toContain(open);
-    await page.mouse.click(stage.width / 2, y);
-    await expect(page).toHaveURL(projectPath(projects.find((p) => p.name === open)!.slug));
+  const pick = (page: Page) => ({
+    name: page.locator(".pick-say b"),
+    links: page.locator(".pick-names a"),
+    screen: page.locator(".pick-screen"),
+    open: page.locator(".pick-screen > [data-open]"),
   });
 
-  test("the row shows one area, and goes on by itself until someone takes over", async ({ page, isMobile }) => {
+  test("pointing at a name shows its screen, which never moves, and a click opens its page", async ({ page, isMobile }) => {
     await page.goto("/projects");
-    const name = page.locator(".row-name");
-    await page.locator(".row-stage").scrollIntoViewIfNeeded();
-    await expect(name).toHaveText("Satscope", { timeout: 9000 });
-    const cards = page.locator(".row-stage li:visible");
+    const { name, links, screen, open } = pick(page);
+    await expect(name).toHaveText("Barabar");
+    const place = () => screen.evaluate((el: HTMLElement) => [el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight]);
+    const before = await place();
+    for (const i of [8, 13]) {
+      if (isMobile) await links.nth(i).tap();
+      else await links.nth(i).hover();
+      await expect(name).toHaveText(projects[i].name);
+      await expect(open).toHaveCount(1);
+      await expect(screen.locator("> span").nth(i)).toHaveCSS("opacity", "1");
+      expect(await place()).toEqual(before);
+      await expect(page).toHaveURL("/projects");
+    }
+    // On a phone the first tap showed it, so this one goes there.
+    if (isMobile) await links.nth(13).tap();
+    else await links.nth(13).click();
+    await expect(page).toHaveURL(projectPath(projects[13].slug));
+  });
+
+  test("the names narrow to one area, follow the keyboard, and nothing changes by itself", async ({ page, isMobile }) => {
+    await page.goto("/projects");
+    const { name, links } = pick(page);
     for (const [area, names] of [
       ["AI", ["Bitebox", "Tensorwire", "TidyText"]],
       ["Blockchain", ["Satscope", "Hashwire"]],
       ["Security", ["Satscope", "Authforge", "Whisperbox"]],
     ] as const) {
       await page.getByRole("button", { name: `${area} ${names.length}`, exact: true }).click();
-      await expect(cards).toHaveCount(names.length);
-      for (const n of names) {
-        await expect(name).toHaveText(n);
-        await page.getByRole("button", { name: "Next project" }).click();
-      }
-      await expect(name).toHaveText(names[0]); // it starts again after the last one
+      await expect(links.locator("b")).toHaveText([...names]);
+      await expect(name).toHaveText(names[0]);
     }
-    await page.waitForTimeout(3500);
-    await expect(name).toHaveText("Satscope");
-    if (isMobile) return; // phones have no Tab key
     await page.getByRole("button", { name: "All 14", exact: true }).click();
-    await expect(cards).toHaveCount(projects.length);
-    await page.locator(".row-stage a").nth(4).focus();
+    await expect(links).toHaveCount(projects.length);
+    await page.waitForTimeout(3500);
+    await expect(name).toHaveText("Barabar");
+    if (isMobile) return; // phones have no Tab key
+    await page.keyboard.press("Tab"); // AI
+    for (let i = 0; i < 3; i++) await page.keyboard.press("Tab"); // Blockchain, Security, the first name
+    await expect(links.first()).toBeFocused();
     await page.keyboard.press("Tab");
-    await expect(page.locator(".row-stage a").nth(5)).toBeFocused();
-    await expect(name).toHaveText(projects[5].name);
+    await expect(name).toHaveText("Satscope");
     await page.keyboard.press("Enter");
-    await expect(page).toHaveURL(projectPath(projects[5].slug));
+    await expect(page).toHaveURL(projectPath("satscope"));
   });
 
   test("the pictures stand up as you scroll to them, and stay still with less motion", async ({ page }) => {
@@ -689,7 +670,7 @@ test.describe("pages", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/projects");
     await page.waitForTimeout(3500);
-    await expect(page.locator(".row-name")).toHaveText("Barabar");
+    await expect(page.locator(".pick-say b")).toHaveText("Barabar");
     for (const scene of await page.locator("[data-scene]").all())
       expect(await scene.evaluate((el) => Number(getComputedStyle(el).getPropertyValue("--t")))).toBe(0);
   });
@@ -948,8 +929,8 @@ test.describe("without JavaScript", () => {
     await expect(page.getByRole("link", { name: "shahryartariq57@gmail.com" })).toBeVisible();
 
     await page.goto("/projects");
-    await expect(page.locator(".row-stage a:visible")).toHaveCount(projects.length);
-    for (const dead of [".row-areas", ".row-arrows"]) await expect(page.locator(dead)).toBeHidden();
+    await expect(page.locator(".pick-names a:visible")).toHaveCount(projects.length);
+    await expect(page.locator(".pick-areas")).toBeHidden();
     for (const scene of await page.locator("[data-scene]").all())
       expect(await scene.evaluate((el) => Number(getComputedStyle(el).getPropertyValue("--t")))).toBe(0);
 
@@ -992,7 +973,7 @@ test("prints with dark text, every job and no interactive leftovers", async ({ p
 
   // The projects page prints each project once, with one picture on white.
   await page.goto("/projects");
-  await expect(page.locator(".row")).toBeHidden();
+  await expect(page.locator(".pick")).toBeHidden();
   await expect(page.locator("main img:visible")).toHaveCount(projects.length);
   await expect(page.locator(".band").first()).toHaveCSS("background-color", "rgb(255, 255, 255)");
   await expect(page.locator(".set-screen").first()).toHaveCSS("transform", "none");

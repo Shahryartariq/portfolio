@@ -2,11 +2,11 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { AREA_LABEL, type Area } from "@/data/disciplines";
 import { projectPath } from "@/data/pages";
-import { rowScreen, scenes } from "@/data/project-scenes";
+import { mainScreen, scenes } from "@/data/project-scenes";
 import { projects, publicCode, type Project } from "@/data/projects";
 import { DownNote, ProjectsTitle, StatusSummary } from "./LiveStatus";
 import { NewTab } from "./NewTab";
-import { ProjectRow } from "./ProjectRow";
+import { ProjectPicker } from "./ProjectPicker";
 import { Scenes } from "./Scenes";
 import { Screen } from "./Screen";
 import { ShowTitle, Showcase } from "./Showcase";
@@ -74,7 +74,7 @@ function Band({ p }: { p: Project }) {
 }
 
 /**
- * Every product I run, shown by its real screens: all of them in one 3D row, then the
+ * Every product I run, shown by its real screens: all of them beside one large screen, then the
  * leading ones on wide bands, then the rest as large pictures.
  */
 export function Projects() {
@@ -85,16 +85,18 @@ export function Projects() {
         <StatusSummary />
       </Showcase>
 
-      <ProjectRow
+      <ProjectPicker
         filters={filters}
         cards={projects.map((p, i) => ({
           slug: p.slug,
           name: p.name,
+          // Every project is full-stack, so only the other areas tell them apart.
+          areas: p.areas.filter((a) => a !== "fullstack").map((a) => AREA_LABEL[a]).join(", "),
           result: p.result,
           href: projectPath(p.slug),
           url: p.url,
           glow: p.glow,
-          screen: <Screen picture={rowScreen(p.slug)} sizes="(max-width: 700px) 92vw, 660px" first={i === 0} />,
+          screen: <Screen picture={mainScreen(p.slug)} sizes="(max-width: 900px) 100vw, 800px" first={i === 0} />,
         }))}
       />
 
